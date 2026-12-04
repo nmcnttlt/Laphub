@@ -1,0 +1,2922 @@
+[
+  {
+    "id": "g063",
+    "slug": "overfield",
+    "name": "OverField",
+    "cover": "/games/overfield.jpg",
+    "minimum": {
+      "cpu": "i5",
+      "gpu": "1060",
+      "ramGB": 6,
+      "storageGB": 25,
+      "os": "win7/10/11",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "",
+      "gpu": "",
+      "ramGB": null,
+      "storageGB": null,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 991
+  },
+  {
+    "id": "g085",
+    "slug": "teamfight-tactics",
+    "name": "Teamfight Tactics",
+    "cover": "/games/teamfight-tactics.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i3-530 or AMD A6-3650",
+      "gpu": "NVIDIA® GeForce® 9600 GT or AMD Radeon™ HD 6570 or Intel® HD Graphics 4600",
+      "ramGB": 2,
+      "storageGB": 16,
+      "os": "Windows® 10 (Version 19041 trở lên, 64-bit Required)/Windows® 11 (64-bit Required)",
+      "directx": "Phiên bản 11 (Feature Level 4.3)",
+      "notes": "Yêu cầu Shader Model 5.0. Thiết lập đồ họa Low.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5-8250 or AMD Ryzen™ 3 1200",
+      "gpu": "NVIDIA® GeForce® 560 or AMD Radeon™ HD 6950 or Intel® UHD Graphics 630",
+      "ramGB": 4,
+      "storageGB": 16,
+      "os": "Windows® 11 (64-bit Required)",
+      "directx": "Phiên bản 11",
+      "notes": "SSD được khuyến nghị. Thiết lập đồ họa High, độ phân giải 1920×1080.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 991
+  },
+  {
+    "id": "g020",
+    "slug": "dark-souls-remastered",
+    "name": "DARK SOULS: REMASTERED",
+    "cover": "/games/dark-souls-remastered.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-2300 2.8 GHz / AMD FX-6300, 3.5 GHz",
+      "gpu": "GeForce GTX 460, 1 GB / Radeon HD 6870, 1 GB",
+      "ramGB": 6,
+      "storageGB": 8,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "Low Settings, 60 FPS @ 1080p",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-4570 3.2 GHz / AMD FX-8350 4.2 GHz",
+      "gpu": "GeForce GTX 660, 2 GB / Radeon HD 7870, 2 GB",
+      "ramGB": 8,
+      "storageGB": 8,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "High Settings, 60 FPS @ 1080p",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 983
+  },
+  {
+    "id": "g078",
+    "slug": "rust",
+    "name": "Rust",
+    "cover": "/games/rust.png",
+    "minimum": {
+      "cpu": "AMD Ryzen 5 1400 or Intel Core i5-6600",
+      "gpu": "AMD Radeon RX 470, NVIDIA GeForce GTX 1060, Intel® Arc™ A580",
+      "ramGB": 12,
+      "storageGB": 45,
+      "os": "Windows 11 64bit",
+      "directx": "Phiên bản 11",
+      "notes": "SSD is highly recommended or expect longer than average load times.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen 7 3700X or Intel® Core i7-6700K",
+      "gpu": "AMD Radeon RX 6600XT, NVIDIA GeForce RTX 3060, Intel Arc B580",
+      "ramGB": 16,
+      "storageGB": 45,
+      "os": "Windows 11 64bit",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 929
+  },
+  {
+    "id": "g091",
+    "slug": "total-war-warhammer-iii",
+    "name": "Total War: WARHAMMER III",
+    "cover": "/games/total-war-warhammer-iii.jpg",
+    "minimum": {
+      "cpu": "Intel i3/Ryzen 3 series",
+      "gpu": "Nvidia GTX 900/AMD RX 400 series | Intel Iris Xe Graphics",
+      "ramGB": 6,
+      "storageGB": 120,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "This game may be updated over time and have paid for and free. additional content released for it. Please be aware that this may increase the minimum requirements for running the game above the specification stated here. Microsoft no longer supports Windows 10 or older versions.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i5/Ryzen 5 series",
+      "gpu": "Nvidia GeForce GTX 1660 Ti/AMD RX 5600-XT/Intel Arc A750",
+      "ramGB": 8,
+      "storageGB": 120,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "8GB Memory if using integrated GPU. Microsoft no longer supports Windows 10 or older versions.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 902
+  },
+  {
+    "id": "g099",
+    "slug": "yu-gi-oh-master-duel",
+    "name": "Yu-Gi-Oh! Master Duel",
+    "cover": "/games/yu-gi-oh-master-duel.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-9400F",
+      "gpu": "NVIDIA GeForce GTX 1650",
+      "ramGB": 8,
+      "storageGB": 64,
+      "os": "Windows 11 Home (64bit) latest revision",
+      "directx": "Phiên bản 11",
+      "notes": "1280 x 720 monitor resolution",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-11400F",
+      "gpu": "NVIDIA GeForce RTX 3060",
+      "ramGB": 16,
+      "storageGB": 128,
+      "os": "Windows 11 Home (64bit) latest revision",
+      "directx": "Phiên bản 12",
+      "notes": "1920 x 1080 monitor resolution",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 895
+  },
+  {
+    "id": "g002",
+    "slug": "aion-2",
+    "name": "AION 2",
+    "cover": "/games/aion-2.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen™ 5 2600 / Intel® Core™ i5-10500",
+      "gpu": "NVIDIA GTX 1050 Ti (4GB)",
+      "ramGB": 8,
+      "storageGB": 100,
+      "os": "Windows 10/11 (64-bit)",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Recommended. When using FHD resolution in-game, set the graphics preset to Very Low to ensure compatibility.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen™ 7 3700X / Intel® Core™ i7-11700",
+      "gpu": "NVIDIA RTX 2070 (8GB)",
+      "ramGB": 16,
+      "storageGB": 100,
+      "os": "Windows 10/11 (64-bit)",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Recommended. When using FHD resolution in-game, set the graphics preset to Low to ensure compatibility.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 884
+  },
+  {
+    "id": "g086",
+    "slug": "terraria",
+    "name": "Terraria",
+    "cover": "/games/terraria.jpg",
+    "minimum": {
+      "cpu": "2.0 Ghz",
+      "gpu": "128mb Video Memory, capable of Shader Model 2.0+",
+      "ramGB": 5,
+      "storageGB": null,
+      "os": "Windows Xp, Vista, 7, 8/8.1, 10",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Dual Core 3.0 Ghz",
+      "gpu": "256mb Video Memory, capable of Shader Model 2.0+",
+      "ramGB": 4,
+      "storageGB": null,
+      "os": "Windows 7, 8/8.1, 10",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 871
+  },
+  {
+    "id": "g074",
+    "slug": "red-dead-redemption-2",
+    "name": "Red Dead Redemption 2",
+    "cover": "/games/red-dead-redemption-2.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5-2500K / AMD FX-6300",
+      "gpu": "Nvidia GeForce GTX 770 2GB / AMD Radeon R9 280 3GB",
+      "ramGB": 8,
+      "storageGB": 150,
+      "os": "Windows 10 - 64-bit",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i7-4770K / AMD Ryzen 5 1500X",
+      "gpu": "Nvidia GeForce GTX 1060 6GB / AMD Radeon RX 480 4GB",
+      "ramGB": 12,
+      "storageGB": 150,
+      "os": "Windows 10 - 64-bit",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 853
+  },
+  {
+    "id": "g094",
+    "slug": "valorant",
+    "name": "Valorant",
+    "cover": "/games/valorant.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i3-540 or AMD Athlon 200GE",
+      "gpu": "Intel® HD Graphics 4000 or AMD Radeon™ R5 220 (VRAM 1GB nếu sử dụng GPU rời)",
+      "ramGB": 4,
+      "storageGB": null,
+      "os": "Windows® 10 (Build 19041 trở lên, 64-bit)/Windows® 11 (64-bit Required)",
+      "directx": "Phiên bản 11",
+      "notes": "Yêu cầu CPU hỗ trợ SSE 4.2 hoặc AVX. Cấu hình này hướng đến 1080p / 30 FPS.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i3-4150 or AMD Ryzen™ 3 1200",
+      "gpu": "NVIDIA® GeForce® GT 730 or AMD Radeon™ R7 240",
+      "ramGB": 4,
+      "storageGB": null,
+      "os": "Windows® 10 (Build 19041 trở lên, 64-bit)/Windows® 11 (64-bit Required)",
+      "directx": "Phiên bản 11",
+      "notes": "Yêu cầu CPU hỗ trợ SSE 4.2 hoặc AVX. Cấu hình này hướng đến 1080p / 60 FPS.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 830
+  },
+  {
+    "id": "g054",
+    "slug": "minecraft",
+    "name": "Minecraft",
+    "cover": "/games/minecraft.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i3 hoặc AMD tương đương",
+      "gpu": "Intel® HD Graphics 4000 hoặc AMD Radeon™ R5 hoặc NVIDIA® GeForce® 400 Series",
+      "ramGB": 4,
+      "storageGB": 2,
+      "os": "Windows 10 (64-bit), macOS hoặc Linux 64-bit",
+      "directx": "Không yêu cầu (sử dụng OpenGL)",
+      "notes": "Yêu cầu kết nối Internet để tải xuống và cập nhật trò chơi.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5 hoặc AMD Ryzen™ 5 trở lên",
+      "gpu": "NVIDIA® GeForce® GTX 1060 hoặc AMD Radeon™ RX 580 hoặc tương đương",
+      "ramGB": 8,
+      "storageGB": 4,
+      "os": "Windows 10/11 (64-bit), macOS hoặc Linux 64-bit",
+      "directx": "Không yêu cầu (sử dụng OpenGL)",
+      "notes": "SSD được khuyến nghị. Cấu hình có thể thay đổi tùy thuộc vào phiên bản trò chơi, khoảng cách render, mod và shader.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 816
+  },
+  {
+    "id": "g079",
+    "slug": "sekiro-shadows-die-twice-goty-edition",
+    "name": "Sekiro: Shadows Die Twice - GOTY Edition",
+    "cover": "/games/sekiro-shadows-die-twice-goty-edition.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3-2100 | AMD FX-6300",
+      "gpu": "NVIDIA GeForce GTX 760 | AMD Radeon HD 7950",
+      "ramGB": 4,
+      "storageGB": 25,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-2500K | AMD Ryzen 5 1400",
+      "gpu": "NVIDIA GeForce GTX 970 | AMD Radeon RX 570",
+      "ramGB": 8,
+      "storageGB": 25,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 811
+  },
+  {
+    "id": "g021",
+    "slug": "doom-the-dark-ages",
+    "name": "DOOM: The Dark Ages",
+    "cover": "/games/doom-the-dark-ages.jpg",
+    "minimum": {
+      "cpu": "AMD Zen 2 or Intel 10th Generation CPU @3.2Ghz with 8 cores / 16 threads or better (examples: AMD Ryzen 7 3700X or better, or Intel Core i7 10700K or better)",
+      "gpu": "NVIDIA or AMD hardware Raytracing-capable GPU with 8GB dedicated VRAM or better (examples: NVIDIA RTX 2060 SUPER or better, AMD RX 6600 or better)",
+      "ramGB": 16,
+      "storageGB": 100,
+      "os": "Windows 10 64-Bit / Windows 11 64-Bit",
+      "directx": "",
+      "notes": "1080p / 60 FPS / Low Quality Settings, NVME SSD storage requiredI",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Zen 3 or Intel 12th Generation CPU @3.2Ghz with 8 cores / 16 threads or better (examples: AMD Ryzen 7 5700X or better, or Intel Core i7 12700K or better)",
+      "gpu": "NVIDIA or AMD hardware Raytracing-capable GPU with 10GB dedicated VRAM or better (examples: NVIDIA RTX 3080 or better, AMD RX 6800 or better)",
+      "ramGB": 32,
+      "storageGB": 100,
+      "os": "Windows 10 64-Bit / Windows 11 64-Bit",
+      "directx": "",
+      "notes": "1440p / 60 FPS / High Quality Settings, NVME SSD storage required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 805
+  },
+  {
+    "id": "g003",
+    "slug": "arc-raiders",
+    "name": "ARC Raiders",
+    "cover": "/games/arc-raiders.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-6600K or AMD Ryzen R5 1600 processor",
+      "gpu": "NVIDIA GeForce GTX 1050 Ti or AMD Radeon RX 580 or Intel Arc A380",
+      "ramGB": 12,
+      "storageGB": null,
+      "os": "Windows 10 or later 64-bit (latest update)",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-9600K or AMD Ryzen 5 3600 processor",
+      "gpu": "NVIDIA GeForce RTX 2070 or AMD Radeon RX 5700 XT or Intel Arc B570",
+      "ramGB": 16,
+      "storageGB": null,
+      "os": "Windows 10 or later 64-bit (latest update)",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 801
+  },
+  {
+    "id": "g033",
+    "slug": "enshrouded",
+    "name": "Enshrouded",
+    "cover": "/games/enshrouded.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-6400 (2.7 GHz 4 Core) / AMD Ryzen 5 1500X (3.5 GHz 4 Core) or equivalent",
+      "gpu": "NVIDIA GeForce GTX 1060 (req. 6GB VRAM) / AMD Radeon RX 580 (req. 6GB VRAM) / Intel ARC A380",
+      "ramGB": 16,
+      "storageGB": 60,
+      "os": "Windows 10",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i7-8700 (3.7 GHz 6 Core) / AMD Ryzen 7 2700X (3.7 GHz 8 Core) or equivalent",
+      "gpu": "NVIDIA RTX 2070 Super (req. 6GB VRAM) / AMD Radeon RX 6700 XT (req. 6GB VRAM) / Intel ARC A770",
+      "ramGB": 16,
+      "storageGB": 60,
+      "os": "Windows 10",
+      "directx": "",
+      "notes": "SSD recommended.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 798
+  },
+  {
+    "id": "g095",
+    "slug": "wardogs",
+    "name": "WARDOGS",
+    "cover": "/games/wardogs.jpg",
+    "minimum": {
+      "cpu": "Intel® Core i5 8600, AMD Ryzen 5 3500",
+      "gpu": "Nvidia GTX 1660, Radeon RX 590",
+      "ramGB": 16,
+      "storageGB": 50,
+      "os": "Windows 10",
+      "directx": "",
+      "notes": "1080p Low @ 60fps (Upscaled)",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core i7 12700k, AMD Ryzen 7 5700x",
+      "gpu": "Nvidia RTX 3070, AMD Radeon RX 6700 XT",
+      "ramGB": 16,
+      "storageGB": 50,
+      "os": "Windows 11",
+      "directx": "",
+      "notes": "1440p Medium @ 70fps+ (Native) or 4k Medium @ 60fps+ (Upscaled)",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 794
+  },
+  {
+    "id": "g026",
+    "slug": "devil-may-cry-5",
+    "name": "Devil May Cry 5",
+    "cover": "/games/devil-may-cry-5.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5-4460, AMD FX™-6300, or better",
+      "gpu": "NVIDIA® GeForce® GTX 760 or AMD Radeon™ R7 260x with 2GB Video RAM, or better",
+      "ramGB": 8,
+      "storageGB": 35,
+      "os": "WINDOWS® 10 (64-BIT Required)",
+      "directx": "Phiên bản 11",
+      "notes": "*Xinput support Controllers recommended *Internet connection required for game activation. (Network connectivity uses Steam® developed by Valve® Corporation.)",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i7-3770, AMD FX™-9590, or better",
+      "gpu": "NVIDIA® GeForce® GTX 1060 with 6GB VRAM, AMD Radeon™ RX 480 with 8GB VRAM, or better",
+      "ramGB": 8,
+      "storageGB": 35,
+      "os": "WINDOWS® 10 / 11",
+      "directx": "Phiên bản 12",
+      "notes": "*Xinput support Controllers recommended *Internet connection required for game activation. (Network connectivity uses Steam® developed by Valve® Corporation.)",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 769
+  },
+  {
+    "id": "g022",
+    "slug": "dayz",
+    "name": "DayZ",
+    "cover": "/games/dayz.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-4430 or AMD Ryzen 5 2600 Six-Core",
+      "gpu": "NVIDIA GeForce GTX 760 or AMD R9 270X",
+      "ramGB": 8,
+      "storageGB": 25,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "Internet connection",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-6600K or AMD R5 1600X",
+      "gpu": "NVIDIA GeForce GTX 1060 or AMD RX 580",
+      "ramGB": 12,
+      "storageGB": 30,
+      "os": "Windows 10 / 11 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "Internet connection",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 733
+  },
+  {
+    "id": "g096",
+    "slug": "warframe",
+    "name": "Warframe",
+    "cover": "/games/warframe.jpg",
+    "minimum": {
+      "cpu": "Intel Core i7 860, Intel Core i5 750, or AMD FX-4100 (SSE 4.2 support required)",
+      "gpu": "",
+      "ramGB": 4,
+      "storageGB": 75,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 726
+  },
+  {
+    "id": "g087",
+    "slug": "the-elder-scrolls-v-skyrim-special-edition",
+    "name": "The Elder Scrolls V: Skyrim Special Edition",
+    "cover": "/games/the-elder-scrolls-v-skyrim-special-edition.jpg",
+    "minimum": {
+      "cpu": "Intel i5-750/AMD Phenom II X4-945",
+      "gpu": "NVIDIA GTX 470 1GB /AMD HD 7870 2GB",
+      "ramGB": 8,
+      "storageGB": 12,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i5-2400/AMD FX-8320",
+      "gpu": "NVIDIA GTX 780 3GB /AMD R9 290 4GB",
+      "ramGB": 8,
+      "storageGB": 12,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 720
+  },
+  {
+    "id": "g041",
+    "slug": "genshin-impact",
+    "name": "Genshin Impact",
+    "cover": "/games/genshin-impact.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5 thế hệ thứ 6 or AMD Ryzen™ series hoặc tương đương",
+      "gpu": "NVIDIA® GeForce® GTX 1050 or Intel® Iris® Xe hoặc tương đương",
+      "ramGB": 8,
+      "storageGB": 110,
+      "os": "Windows® 10 (64-bit Required)",
+      "directx": "Phiên bản 11",
+      "notes": "SSD được khuyến nghị. Dung lượng lưu trữ có thể tăng theo các bản cập nhật trong tương lai.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i7 thế hệ thứ 7 or AMD Ryzen™ 5000 series trở lên",
+      "gpu": "NVIDIA® GeForce® GTX 1060 (VRAM 6GB) or better",
+      "ramGB": 16,
+      "storageGB": 110,
+      "os": "Windows® 10 (64-bit Required)/Windows® 11 (64-bit Required)",
+      "directx": "Phiên bản 11",
+      "notes": "SSD được khuyến nghị để có trải nghiệm chơi game mượt mà hơn. Dung lượng lưu trữ có thể tăng theo các bản cập nhật trong tương lai.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 695
+  },
+  {
+    "id": "g083",
+    "slug": "tbh-task-bar-hero",
+    "name": "TBH: Task Bar Hero",
+    "cover": "/games/tbh-task-bar-hero.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3-6100 / AMD Ryzen 3 1200",
+      "gpu": "NVIDIA GeForce GTX 750 Ti (2GB) / AMD Radeon RX 460 (2GB)",
+      "ramGB": 8,
+      "storageGB": 2,
+      "os": "Windows 10 / 11 (64-bit)",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-8400 / AMD Ryzen 5 2600",
+      "gpu": "NVIDIA GeForce GTX 1060 (6GB) / AMD Radeon RX 580 (4GB)",
+      "ramGB": 16,
+      "storageGB": 3,
+      "os": "Windows 10 / 11 (64-bit)",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 695
+  },
+  {
+    "id": "g044",
+    "slug": "grand-theft-auto-v-enhanced",
+    "name": "Grand Theft Auto V Enhanced",
+    "cover": "/games/grand-theft-auto-v-enhanced.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i7-4770 | AMD FX™-9590",
+      "gpu": "NVIDIA GeForce® GTX 1630 (4GB VRAM) | AMD Radeon™ RX 6400 (4GB VRAM)",
+      "ramGB": 8,
+      "storageGB": 105,
+      "os": "Windows 10 (latest service pack)",
+      "directx": "",
+      "notes": "SSD Required | Over time downloadable content and programming changes will change the system requirements for this game. Please refer to your hardware manufacturer and for current compatibility information. Some system components such as mobile chipsets, integrated, and AGP graphics cards may be incompatible. Unlisted specifications may not be supported by publisher. Other requirements: Installation and online play requires log-in to Rockstar Games account (minimum age varies) network; internet connection required for activation, online play, and periodic entitlement verification; software installations required including Rockstar Games Launcher, DirectX, Chromium, and Microsoft Visual C++ 2008 sp1 Redistributable Package, and authentication and verification software that recognizes certain hardware attributes for entitlement, digital rights management, anti-cheat and moderation software, system, and other support purposes. *Compatible PC and/or device required. 3D Audio via Windows Spatial Sound compatible audio systems",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5-9600K | AMD Ryzen™ 5 3600",
+      "gpu": "NVIDIA GeForce® RTX 3060 (8GB VRAM) | AMD Radeon™ RX 6600XT (8GB VRAM)",
+      "ramGB": 16,
+      "storageGB": 105,
+      "os": "Windows 11",
+      "directx": "",
+      "notes": "SSD with DirectStorage-compatibility",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 679
+  },
+  {
+    "id": "g072",
+    "slug": "r-e-p-o",
+    "name": "R.E.P.O.",
+    "cover": "/games/r-e-p-o.jpg",
+    "minimum": {
+      "cpu": "Core i5 6600",
+      "gpu": "GTX 970",
+      "ramGB": 8,
+      "storageGB": 1,
+      "os": "Windows 10",
+      "directx": "Phiên bản 10",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7 8700",
+      "gpu": "GTX 1070",
+      "ramGB": 8,
+      "storageGB": 1,
+      "os": "Windows 11",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 675
+  },
+  {
+    "id": "g036",
+    "slug": "final-fantasy-vii-rebirth",
+    "name": "FINAL FANTASY VII REBIRTH",
+    "cover": "/games/final-fantasy-vii-rebirth.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen™ 5 1400 / Intel® Core™ i3-8100",
+      "gpu": "AMD Radeon™ RX 6600 (RX 6600 or above required) / Intel® Arc™ A580 / NVIDIA® GeForce® RTX 2060 (RTX series required)",
+      "ramGB": 16,
+      "storageGB": 155,
+      "os": "Windows® 10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "1080P / 30FPS (Graphics Quality Preset “Low”), SSD Required. Graphics Cards with Shader Model 6.6 support and OS with DirectX 12 Ultimate support required. 12GB VRAM or above recommended to play on 4k resolution.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen™ 5 5600 or Ryzen™ 7 3700X / Intel® Core™ i7-8700 or Core™ i5-10400",
+      "gpu": "AMD Radeon™ RX 6700 XT / NVIDIA® GeForce® RTX 2070",
+      "ramGB": 16,
+      "storageGB": 155,
+      "os": "Windows® 11 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "1080p / 60FPS (Graphics Quality Preset “Medium”), SSD Required. 12GB VRAM or above recommended to play on 4k resolution.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 669
+  },
+  {
+    "id": "g030",
+    "slug": "ea-sports-fc-27",
+    "name": "EA SPORTS FC 27",
+    "cover": "/games/ea-sports-fc-27.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen 5 1600 or Intel Core i5 6600k",
+      "gpu": "AMD RX 570 or Nvidia GTX 1050 Ti",
+      "ramGB": 8,
+      "storageGB": 100,
+      "os": "Windows 10/11 - 64-Bit (Latest Update).",
+      "directx": "Phiên bản 12",
+      "notes": "Estimated performance when set to \"\"Low\"\" preset: 1280x720 @ 60 FPS SSD Recommended",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen 7 2700X or Intel Core i7 6700",
+      "gpu": "AMD RX 5600 XT or Nvidia GTX 1660",
+      "ramGB": 12,
+      "storageGB": 100,
+      "os": "Windows 10/11 - 64-Bit (Latest Update).",
+      "directx": "Phiên bản 12",
+      "notes": "Estimated performance when set to \"\"Medium\"\" preset: 1920x1080 @ 60 FPS SSD Required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 656
+  },
+  {
+    "id": "g017",
+    "slug": "counter-strike-2",
+    "name": "Counter-Strike 2",
+    "cover": "/games/counter-strike-2.jpg",
+    "minimum": {
+      "cpu": "Vi xử lý với 4 luồng phần cứng - Intel® Core™ i5 750 trở lên",
+      "gpu": "Card màn hình phải từ 1 GB trở lên và nên tương thích với DirectX 11 với hỗ trợ Shader Model 5.0",
+      "ramGB": 8,
+      "storageGB": 85,
+      "os": "Windows® 10",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 650
+  },
+  {
+    "id": "g059",
+    "slug": "naraka-bladepoint",
+    "name": "NARAKA: BLADEPOINT",
+    "cover": "/games/naraka-bladepoint.jpg",
+    "minimum": {
+      "cpu": "Intel i5 4th generation or AMD FX 6300 or equivalent",
+      "gpu": "NVIDIA GeForce GTX 750TI, Intel Arc A380, AMD HD 6950 or equivalent",
+      "ramGB": 8,
+      "storageGB": 90,
+      "os": "Windows 10 64-bit or newer",
+      "directx": "Phiên bản 11",
+      "notes": "a) Can run at 720p/60fps; b) We advise you install the game on an SSD for a more streamlined experience. c) Requires “Windows Memory integrity and VBS enablement” to be disabled",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i7 7th generation or equivalent",
+      "gpu": "NVIDIA GeForce GTX 1060 6G, Intel Arc A750, AMD RX480 or equivalent",
+      "ramGB": 16,
+      "storageGB": 90,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "a) Can run at 1080p/60fps; b) We advise you install the game on an SSD for a more streamlined experience. c) Requires “Windows Memory integrity and VBS enablement” to be disabled",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 641
+  },
+  {
+    "id": "g040",
+    "slug": "forza-horizon-6",
+    "name": "Forza Horizon 6",
+    "cover": "/games/forza-horizon-6.jpg",
+    "minimum": {
+      "cpu": "Intel i5-8400 OR AMD Ryzen 5 1600",
+      "gpu": "Nvidia GTX 1650 OR AMD RX 6500 XT OR Intel Arc A380",
+      "ramGB": 16,
+      "storageGB": 167,
+      "os": "Windows 10 22H2 (version 19045) or higher",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i5-12400F OR AMD Ryzen 5 5600X",
+      "gpu": "NVIDIA RTX 3060 Ti OR AMD RX 6700 XT OR Intel Arc A580",
+      "ramGB": 16,
+      "storageGB": 167,
+      "os": "Windows 10 22H2 (version 19045) or higher",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 624
+  },
+  {
+    "id": "g069",
+    "slug": "persona-5-royal",
+    "name": "Persona 5 Royal",
+    "cover": "/games/persona-5-royal.jpg",
+    "minimum": {
+      "cpu": "Intel Core i7-4790, 3.4 GHz | AMD Ryzen 5 1500X, 3.5 GHz",
+      "gpu": "Nvidia GeForce GTX 650 Ti, 2 GB | AMD Radeon R7 360, 2 GB",
+      "ramGB": 8,
+      "storageGB": 41,
+      "os": "Windows 10",
+      "directx": "Phiên bản 11",
+      "notes": "Low 720p @ 60 FPS. Requires a CPU which supports the AVX and SSE4.2 instruction set. Microsoft no longer supports Windows 10 or older versions.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-4790, 3.4 GHz | AMD Ryzen 5 1500X 3.5 Ghz",
+      "gpu": "Nvidia GeForce GTX 760, 2 GB | AMD Radeon HD 7870, 2 GB",
+      "ramGB": 8,
+      "storageGB": 41,
+      "os": "Windows 10",
+      "directx": "Phiên bản 11",
+      "notes": "High 1080p @ 60 FPS. Microsoft no longer supports Windows 10 or older versions.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 609
+  },
+  {
+    "id": "g018",
+    "slug": "crimson-desert-enhanced",
+    "name": "Crimson Desert Enhanced",
+    "cover": "/games/crimson-desert-enhanced.jpg",
+    "minimum": {
+      "cpu": "Ryzen 5 2600X / i5-8500",
+      "gpu": "RX 5500 XT / GTX 1060",
+      "ramGB": 16,
+      "storageGB": 180,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Ryzen 5 5600 / i5-11600K",
+      "gpu": "RX 6700 XT / RTX 2080",
+      "ramGB": 16,
+      "storageGB": 180,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 605
+  },
+  {
+    "id": "g056",
+    "slug": "mortal-kombat-1",
+    "name": "Mortal Kombat 1",
+    "cover": "/games/mortal-kombat-1.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5-6600 | AMD Ryzen™ 3 3100 or Ryzen™ 5 2600",
+      "gpu": "Nvidia GeForce® GTX 1660 or AMD Radeon™ RX 590 or Intel® Arc™ A750",
+      "ramGB": 8,
+      "storageGB": 140,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "SSD (Preferred for full online cross-play capabilities), HDD (Supported), 1080p/Low",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5-8400 | AMD Ryzen™ 5 3600X",
+      "gpu": "Nvidia GeForce® GTX 2080 Ti or AMD Radeon™ RX 5700 XT or Intel® Arc™ A770",
+      "ramGB": 8,
+      "storageGB": 140,
+      "os": "Windows 10/11 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "SSD, 1440p/High",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 601
+  },
+  {
+    "id": "g004",
+    "slug": "age-of-empires-ii-definitive-edition",
+    "name": "Age of Empires II: Definitive Edition",
+    "cover": "/games/age-of-empires-ii-definitive-edition.jpg",
+    "minimum": {
+      "cpu": "Intel Core 2 Duo or AMD Athlon 64x2 5600+",
+      "gpu": "NVIDIA® GeForce® GT 420 or ATI™ Radeon™ HD 6850 or Intel® HD Graphics 4000 or better with 2 GB VRAM",
+      "ramGB": 4,
+      "storageGB": 15,
+      "os": "Windows 10 64bit",
+      "directx": "Phiên bản 11",
+      "notes": "2GB of video memory + 4GB of system memory required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "2.4 Ghz i5 or greater or AMD equivalent",
+      "gpu": "Nvidia® GTX 650 or AMD HD 5850 or better",
+      "ramGB": 8,
+      "storageGB": 15,
+      "os": "Windows 10 64bit",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 581
+  },
+  {
+    "id": "g077",
+    "slug": "rimworld",
+    "name": "RimWorld",
+    "cover": "/games/rimworld.jpg",
+    "minimum": {
+      "cpu": "Core 2 Duo",
+      "gpu": "Intel HD Graphics 4000 or other shader model 4.0",
+      "ramGB": 4,
+      "storageGB": 1,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 567
+  },
+  {
+    "id": "g061",
+    "slug": "nte-neverness-to-everness",
+    "name": "NTE: Neverness to Everness",
+    "cover": "/games/nte-neverness-to-everness.jpg",
+    "minimum": {
+      "cpu": "Intel Core i7-10700 (10th Gen) / Snapdragon® X",
+      "gpu": "NVIDIA GeForce GTX 1660 / AMD Radeon RX 5600 / Qualcomm® Adreno X1 GPU",
+      "ramGB": 16,
+      "storageGB": 110,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-12700 (12th Gen) / Snapdragon® X2 Elite",
+      "gpu": "NVIDIA GeForce RTX 3060 / AMD Radeon RX 6700 / Qualcomm® Adreno X2 GPU",
+      "ramGB": 32,
+      "storageGB": 110,
+      "os": "Windows 10 64-bit or above",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 563
+  },
+  {
+    "id": "g097",
+    "slug": "where-winds-meet",
+    "name": "Where Winds Meet",
+    "cover": "/games/where-winds-meet.jpg",
+    "minimum": {
+      "cpu": "Core i7-7700K / Ryzen 5 1600",
+      "gpu": "GTX 1060(6GB) / RX 480(8GB)",
+      "ramGB": 16,
+      "storageGB": 130,
+      "os": "Windows 10/11 64bit",
+      "directx": "Phiên bản 12",
+      "notes": "We recommend you install the game on SSD drive for better experience.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Core i7-10700 / Ryzen 7 3700X",
+      "gpu": "RTX 2070 SUPER / RX 6700 XT / ARC A750",
+      "ramGB": 32,
+      "storageGB": 200,
+      "os": "Windows 10/11 64bit",
+      "directx": "Phiên bản 12",
+      "notes": "We recommend you install the game on SSD drive for better experience.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 562
+  },
+  {
+    "id": "g043",
+    "slug": "god-of-war-ragnarok",
+    "name": "God of War Ragnarok",
+    "cover": "/games/god-of-war-ragnarok.jpg",
+    "minimum": {
+      "cpu": "Intel i5-4670k or AMD Ryzen 3 1200",
+      "gpu": "NVIDIA GTX 1060 (6GB) or AMD RX 5500 XT (8GB) or Intel Arc A750",
+      "ramGB": 8,
+      "storageGB": 190,
+      "os": "Windows 10 20H1",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i5-8600 or AMD Ryzen 5 3600",
+      "gpu": "NVIDIA RTX 2060 Super or AMD RX 5700 or Intel Arc A770",
+      "ramGB": 16,
+      "storageGB": 190,
+      "os": "Windows 10 20H1",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 561
+  },
+  {
+    "id": "g065",
+    "slug": "pragmata",
+    "name": "PRAGMATA",
+    "cover": "/games/pragmata.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-8500 / AMD Ryzen 5 3500",
+      "gpu": "NVIDIA GeForce GTX 1660 6 GB / Radeon RX 5500 XT 8 GB",
+      "ramGB": 16,
+      "storageGB": 40,
+      "os": "Windows 11 (64 bit)",
+      "directx": "Phiên bản 12",
+      "notes": "Estimated performance when set to \"Performance\" preset: 1080p/45 fps. Framerate might drop in graphics-intensive scenes. SSD recommended.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-8700 / AMD Ryzen 5 5500",
+      "gpu": "NVIDIA GeForce RTX 2060 Super 8GB / Radeon RX 6600 8GB",
+      "ramGB": 16,
+      "storageGB": 40,
+      "os": "Windows 11 (64 bit)",
+      "directx": "Phiên bản 12",
+      "notes": "Estimated performance when set to \"Balanced\" preset: 1080p/60 fps. Frame rate might drop in graphics-intensive scenes. AMD Radeon RX 6700 XT 12GB or NVIDIA GeForce RTX 3060 12GB required to support ray tracing. SSD recommended.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 550
+  },
+  {
+    "id": "g057",
+    "slug": "mortal-kombat-11",
+    "name": "Mortal Kombat 11",
+    "cover": "/games/mortal-kombat-11.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-750, 2.66 GHz / AMD Phenom II X4 965, 3.4 GHz or AMD Ryzen™ 3 1200, 3.1 GHz",
+      "gpu": "NVIDIA® GeForce™ GTX 670 or NVIDIA® GeForce™ GTX 1050 / AMD® Radeon™ HD 7950 or AMD® Radeon™ R9 270",
+      "ramGB": 8,
+      "storageGB": null,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-2300, 2.8 GHz / AMD FX-6300, 3.5GHz or AMD Ryzen™ 5 1400, 3.2 GHz",
+      "gpu": "NVIDIA® GeForce™ GTX 780 or NVIDIA® GeForce™ GTX 1060-6GB / AMD® Radeon™ R9 290 or RX 570",
+      "ramGB": 8,
+      "storageGB": null,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 528
+  },
+  {
+    "id": "g049",
+    "slug": "league-of-legends",
+    "name": "League of Legends",
+    "cover": "/games/league-of-legends.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i3-530 or AMD FX-4100",
+      "gpu": "NVIDIA® GeForce® 400 Series or AMD Radeon™ HD 6570 or Intel® HD Graphics 4600 (VRAM 1GB)",
+      "ramGB": 2,
+      "storageGB": 16,
+      "os": "Windows® 10 (Build 19041 trở lên)/Windows® 11 (yêu cầu bật TPM 2.0)",
+      "directx": "Phiên bản 11 (Feature Level 11_0)",
+      "notes": "Hỗ trợ kiến trúc x64. Yêu cầu CPU hỗ trợ tập lệnh SSE 4.2. Thiết lập đồ họa Low, độ phân giải 1024×768.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5-8250 or AMD Ryzen™ 3 1200",
+      "gpu": "NVIDIA® GeForce® 560 or AMD Radeon™ HD 6950 or Intel® UHD Graphics 630 (VRAM 2GB)",
+      "ramGB": 4,
+      "storageGB": 16,
+      "os": "Windows® 11 (yêu cầu bật TPM 2.0)",
+      "directx": "Phiên bản 11",
+      "notes": "Yêu cầu CPU hỗ trợ tập lệnh SSE 4.2. Thiết lập đồ họa High, độ phân giải 1920×1080.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 509
+  },
+  {
+    "id": "g080",
+    "slug": "slay-the-spire-2",
+    "name": "Slay the Spire 2",
+    "cover": "/games/slay-the-spire-2.jpg",
+    "minimum": {
+      "cpu": "Dual-core 2.0 GHz",
+      "gpu": "DirectX 12 or Vulkan compatible, 1 GB VRAM",
+      "ramGB": 4,
+      "storageGB": 4,
+      "os": "Windows 10 (64-bit)",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Quad-core 3.0 GHz",
+      "gpu": "DirectX 12 or Vulkan compatible, 2 GB VRAM",
+      "ramGB": 8,
+      "storageGB": 4,
+      "os": "Windows 10 (64-bit)",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 498
+  },
+  {
+    "id": "g037",
+    "slug": "football-manager-27",
+    "name": "Football Manager 27",
+    "cover": "/games/football-manager-27.jpg",
+    "minimum": {
+      "cpu": "Desktop: Intel Core i3-530 or AMD FX-4100 Laptop: Intel Core i3-330M or AMD A6-5200 Requires SSE4.2 & SSSE3",
+      "gpu": "Desktop: NVIDIA GeForce GTX 960 or AMD Radeon R9 380 or Intel HD 530 Laptop: NVIDIA GeForce GTX 960M or AMD Radeon R9 M375 or Intel HD 530 1 GiB VRAM Requires Shader Model 5.0",
+      "ramGB": 6,
+      "storageGB": 20,
+      "os": "Windows 10 or 11 with all updates",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Desktop: Intel Core i5-9600 or AMD Ryzen 5 2600 Laptop: Intel Core i5-1035G7 or AMD Ryzen 7 3750H",
+      "gpu": "Desktop: NVIDIA GeForce RTX 2060 or AMD Radeon RX 5600 XT Laptop: NVIDIA GeForce RTX 2060 Mobile or AMD Radeon RX 6600M 2 GiB VRAM",
+      "ramGB": 12,
+      "storageGB": 20,
+      "os": "Windows 11 with all updates - 64 bit",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 490
+  },
+  {
+    "id": "g005",
+    "slug": "alan-wake-2",
+    "name": "Alan Wake 2",
+    "cover": "/games/alan-wake-2.jpg",
+    "minimum": {
+      "cpu": "",
+      "gpu": "",
+      "ramGB": null,
+      "storageGB": null,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "",
+      "gpu": "",
+      "ramGB": null,
+      "storageGB": null,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 489
+  },
+  {
+    "id": "g088",
+    "slug": "the-last-of-us-part-i",
+    "name": "The Last of Us Part I",
+    "cover": "/games/the-last-of-us-part-i.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen 5 1500X, Intel Core i7-4770K",
+      "gpu": "AMD Radeon RX 470 (4 GB), AMD Radeon RX 6500 XT (4 GB), NVIDIA GeForce GTX 970 (4 GB), NVIDIA GeForce GTX 1050 Ti (4 GB)",
+      "ramGB": 16,
+      "storageGB": 100,
+      "os": "Windows 10 (Version 1909 or Newer)",
+      "directx": "",
+      "notes": "SSD Recommended",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen 5 3600X, Intel Core i7-8700",
+      "gpu": "AMD Radeon RX 5700 XT (8 GB), AMD Radeon RX 6600 XT (8 GB), NVIDIA GeForce RTX 2070 SUPER (8 GB), NVIDIA GeForce RTX 3060 (8 GB)",
+      "ramGB": 16,
+      "storageGB": 100,
+      "os": "Windows 10 (Version 1909 or Newer)",
+      "directx": "",
+      "notes": "SSD Recommended",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 489
+  },
+  {
+    "id": "g081",
+    "slug": "stardew-valley",
+    "name": "Stardew Valley",
+    "cover": "/games/stardew-valley.png",
+    "minimum": {
+      "cpu": "2 Ghz",
+      "gpu": "256 mb video memory, shader model 3.0+",
+      "ramGB": 2,
+      "storageGB": 1,
+      "os": "",
+      "directx": "Phiên bản 10",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 486
+  },
+  {
+    "id": "g007",
+    "slug": "apex-legends",
+    "name": "Apex Legends",
+    "cover": "/games/apex-legends.jpg",
+    "minimum": {
+      "cpu": "AMD FX 4350 or Equivalent, Intel Core i3 6300 or Equivalent",
+      "gpu": "AMD Radeon™ HD 7790 (2 GB), NVIDIA GeForce® GTX 950",
+      "ramGB": 6,
+      "storageGB": 75,
+      "os": "64-bit Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "~3.8GB for 1 localized language",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Ryzen 5 CPU or Equivalent",
+      "gpu": "AMD Radeon™ R9 290, NVIDIA GeForce® GTX 970",
+      "ramGB": 8,
+      "storageGB": 75,
+      "os": "64-bit Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "~3.8GB for 1 localized language",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 485
+  },
+  {
+    "id": "g039",
+    "slug": "forza-horizon-5",
+    "name": "Forza Horizon 5",
+    "cover": "/games/forza-horizon-5.jpg",
+    "minimum": {
+      "cpu": "Intel i5-4460 or AMD Ryzen 3 1200",
+      "gpu": "NVidia GTX 970, AMD RX 470, OR Intel Arc A380",
+      "ramGB": 8,
+      "storageGB": 110,
+      "os": "Windows 10 version 18362.0 or higher",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i5-8400 or AMD Ryzen 5 1500X",
+      "gpu": "NVidia GTX 1070, AMD RX 590, OR Intel Arc A750",
+      "ramGB": 16,
+      "storageGB": 110,
+      "os": "Windows 10 version 18362.0 or higher",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 481
+  },
+  {
+    "id": "g025",
+    "slug": "delta-force",
+    "name": "Delta Force",
+    "cover": "/games/delta-force.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3-4150 / AMD FX-6300",
+      "gpu": "Nvidia Geforce GTX 660 / AMD HD 7870 / Intel Arc A380",
+      "ramGB": 8,
+      "storageGB": 88,
+      "os": "Windows 10 64 bit",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-6500 / AMD Ryzen 5 1500x",
+      "gpu": "Nvidia Geforce GTX 1060 5G / AMD RX5500 XT / Intel Arc A580",
+      "ramGB": 16,
+      "storageGB": 88,
+      "os": "Windows 10 64 bit",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 478
+  },
+  {
+    "id": "g067",
+    "slug": "path-of-exile",
+    "name": "Path of Exile",
+    "cover": "/games/path-of-exile.jpg",
+    "minimum": {
+      "cpu": "Quad core 2.6GHz x86-compatible",
+      "gpu": "NVIDIA® GeForce® GTX 650 Ti or ATI Radeon™ HD 7850",
+      "ramGB": 8,
+      "storageGB": 40,
+      "os": "Windows 10",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Quad core 3.2GHz x64-compatible",
+      "gpu": "NVIDIA® GeForce® GTX 1050 Ti or ATI Radeon™ RX560",
+      "ramGB": 16,
+      "storageGB": 40,
+      "os": "Windows 10",
+      "directx": "Phiên bản 11",
+      "notes": "Solid state storage is recommended",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 452
+  },
+  {
+    "id": "g016",
+    "slug": "clair-obscur-expedition-33",
+    "name": "Clair Obscur: Expedition 33",
+    "cover": "/games/clair-obscur-expedition-33.jpg",
+    "minimum": {
+      "cpu": "Intel Core i7-8700K / AMD Ryzen 5 1600X",
+      "gpu": "NVIDIA GeForce GTX 1060 6 GB / AMD Radeon RX 5600 XT 6 GB / Intel Arc A380 6 GB",
+      "ramGB": 8,
+      "storageGB": 55,
+      "os": "Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required. Minimum specs allow for 1080p 30FPS low settings gameplay.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-12700K / AMD Ryzen 7 5800X",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti 8 GB / AMD Radeon RX 6800 XT 16 GB",
+      "ramGB": 16,
+      "storageGB": 55,
+      "os": "Windows 11",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required. Recommended specs allow for 1080p 60FPS high settings gameplay.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 407
+  },
+  {
+    "id": "g058",
+    "slug": "mortal-kombat-x",
+    "name": "Mortal Kombat X",
+    "cover": "/games/mortal-kombat-x.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-750, 2.67 GHz | AMD Phenom II X4 965, 3.4 GHz",
+      "gpu": "NVIDIA GeForce GTX 460 | AMD Radeon HD 5850",
+      "ramGB": 3,
+      "storageGB": 36,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-3770, 3.4 GHz | AMD FX-8350, 4.0 GHz",
+      "gpu": "NVIDIA GeForce GTX 660 | AMD Radeon HD 7950",
+      "ramGB": 8,
+      "storageGB": 44,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 394
+  },
+  {
+    "id": "g060",
+    "slug": "nba-2k27",
+    "name": "NBA 2K27",
+    "cover": "/games/nba-2k27.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5-9400 or AMD Ryzen™ 5 1400",
+      "gpu": "NVIDIA® GeForce® GTX 1060 5 GB or AMD Radeon™ RX 5500 XT 4 GB or Intel® Arc™ A580",
+      "ramGB": 8,
+      "storageGB": 110,
+      "os": "Windows 10 64-Bit (latest update)",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Required. Dual-analog Gamepad recommended. Initial installation requires one-time internet connection for Steam authentication; software installations required (included with the game) include DirectX and Visual C++ Redistributable 2019. In order to play NBA 2K27 on PC, you need a processor capable of supporting AVX2 and a graphics card capable of supporting DirectX feature level 12.0.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5-10600 or AMD Ryzen™ 5 3600X",
+      "gpu": "NVIDIA® GeForce® RTX 2070 8 GB or AMD Radeon™ RX 5700 8 GB or Intel® Arc™ A770",
+      "ramGB": 16,
+      "storageGB": 110,
+      "os": "Windows 11 64-Bit (latest update)",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Required. Dual-analog Gamepad recommended. Initial installation requires one-time internet connection for Steam authentication; software installations required (included with the game) include DirectX and Visual C++ Redistributable 2019. In order to play NBA 2K27 on PC, you need a processor capable of supporting AVX2 and a graphics card capable of supporting DirectX feature level 12.0.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 384
+  },
+  {
+    "id": "g023",
+    "slug": "dead-by-daylight",
+    "name": "Dead by Daylight",
+    "cover": "/games/dead-by-daylight.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3-4170 or AMD FX-8120",
+      "gpu": "DX11 Compatible GeForce GTX 460 1GB or AMD HD 6850 1GB",
+      "ramGB": 8,
+      "storageGB": 50,
+      "os": "Windows 10 64-bit Operating System",
+      "directx": "Phiên bản 11",
+      "notes": "With these requirements, it is recommended that the game is played on Low quality settings.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i3-4170 or AMD FX-8300 or higher",
+      "gpu": "DX11 Compatible GeForce 760 or AMD HD 8800 or higher with 4GB of RAM",
+      "ramGB": 8,
+      "storageGB": 50,
+      "os": "Windows 10 64-bit Operating System",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 374
+  },
+  {
+    "id": "g032",
+    "slug": "elden-ring-nightreign",
+    "name": "ELDEN RING NIGHTREIGN",
+    "cover": "/games/elden-ring-nightreign.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-10600 / AMD RYZEN 5 5500",
+      "gpu": "NVIDIA GeForce GTX 1060 3GB / AMD Radeon RX 580 4GB",
+      "ramGB": 12,
+      "storageGB": 30,
+      "os": "Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-11500 / AMD RYZEN 5 5600",
+      "gpu": "NVIDIA GeForce GTX 1070 8GB / AMD Radeon RX Vega-56 8GB",
+      "ramGB": 16,
+      "storageGB": 30,
+      "os": "Windows 11",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 362
+  },
+  {
+    "id": "g092",
+    "slug": "umamusume-pretty-derby",
+    "name": "Umamusume: Pretty Derby",
+    "cover": "/games/umamusume-pretty-derby.jpg",
+    "minimum": {
+      "cpu": "Core i3-4360 / AMD A8-7650K",
+      "gpu": "GeForce GTX 750Ti / Radeon R7 250X",
+      "ramGB": 8,
+      "storageGB": 11,
+      "os": "Windows 11",
+      "directx": "Version 11",
+      "notes": "Resolution: 1920×1080, SSD recommended",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 350
+  },
+  {
+    "id": "g098",
+    "slug": "wuthering-waves",
+    "name": "Wuthering Waves",
+    "cover": "/games/wuthering-waves.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5 (9th Gen) / Ryzen 2700",
+      "gpu": "NVIDIA GeForce GTX 1060/AMD Radeon RX 570/Intel ARC A380",
+      "ramGB": 16,
+      "storageGB": 150,
+      "os": "Windows10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "HDD Supported, SSD Recommended.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7 (9th Gen) / Ryzen 3700",
+      "gpu": "NVIDIA GeForce RTX 2060/AMD Radeon RX 5700XT/intel ARC A750",
+      "ramGB": 32,
+      "storageGB": 150,
+      "os": "Windows10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 332
+  },
+  {
+    "id": "g001",
+    "slug": "007-first-light",
+    "name": "007 First Light",
+    "cover": "/games/007-first-light.jpg",
+    "minimum": {
+      "cpu": "INTEL CORE i5 9500, AMD RYZEN 5 3500",
+      "gpu": "NVIDIA GFORCE GTX 1660, AMD RX 5700, INTEL DISCRETE GPU EQUIVALENT",
+      "ramGB": 16,
+      "storageGB": 80,
+      "os": "MICROSOFT WINDOWS 10/11, 64-BIT",
+      "directx": "",
+      "notes": "SSD required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "INTEL CORE i5 13500, AMD RYZEN 5 7600",
+      "gpu": "NVIDIA GEFORCE RTX 3060 TI, AMD RX 6700 XT, INTEL DISCRETE GPU EQUIVALENT",
+      "ramGB": 16,
+      "storageGB": 80,
+      "os": "MICROSOFT WINDOWS 10/11, 64-BIT",
+      "directx": "",
+      "notes": "SSD required",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 324
+  },
+  {
+    "id": "g053",
+    "slug": "marvels-spider-man-remastered",
+    "name": "Marvel’s Spider-Man Remastered",
+    "cover": "/games/marvels-spider-man-remastered.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3-4160, 3.6 GHz or AMD equivalent",
+      "gpu": "NVIDIA GTX 950 or AMD Radeon RX 470",
+      "ramGB": 8,
+      "storageGB": 75,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-4670, 3.4 Ghz or AMD Ryzen5 1600, 3.2 Ghz",
+      "gpu": "NVIDIA GTX 1060 6GB or AMD Radeon RX 580 8GB",
+      "ramGB": 16,
+      "storageGB": 75,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 312
+  },
+  {
+    "id": "g028",
+    "slug": "dota-2",
+    "name": "Dota 2",
+    "cover": "/games/dota-2.png",
+    "minimum": {
+      "cpu": "Dual core từ Intel hoặc AMD ở mức 2.8 GHz",
+      "gpu": "NVIDIA GeForce 8600/9600GT, ATI/AMD Radeon HD2600/3600",
+      "ramGB": 4,
+      "storageGB": 60,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 303
+  },
+  {
+    "id": "g047",
+    "slug": "hogwarts-legacy",
+    "name": "Hogwarts Legacy",
+    "cover": "/games/hogwarts-legacy.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-6600 (3.3Ghz) or AMD Ryzen 5 1400 (3.2Ghz)",
+      "gpu": "NVIDIA GeForce GTX 960 4GB or AMD Radeon RX 470 4GB",
+      "ramGB": 16,
+      "storageGB": 85,
+      "os": "64-bit Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "SSD (Preferred), HDD (Supported), 720p/30 fps, Low Quality Settings",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-8700 (3.2Ghz) or AMD Ryzen 5 3600 (3.6 Ghz)",
+      "gpu": "NVIDIA GeForce 1080 Ti or AMD Radeon RX 5700 XT or INTEL Arc A770",
+      "ramGB": 16,
+      "storageGB": 85,
+      "os": "64-bit Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "SSD, 1080p/60 fps, High Quality Settings",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 287
+  },
+  {
+    "id": "g029",
+    "slug": "ea-sports-fc-26",
+    "name": "EA SPORTS FC 26",
+    "cover": "/games/ea-sports-fc-26.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen 5 1600 or Intel Core i5 6600k",
+      "gpu": "AMD RX 570 or Nvidia GTX 1050 Ti",
+      "ramGB": 8,
+      "storageGB": 100,
+      "os": "Windows 10/11 - 64-Bit (Latest Update).",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen 7 2700X or Intel Core i7 6700",
+      "gpu": "AMD RX 5600 XT or Nvidia GTX 1660",
+      "ramGB": 12,
+      "storageGB": 100,
+      "os": "Windows 10/11 - 64-Bit (Latest Update).",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 275
+  },
+  {
+    "id": "g015",
+    "slug": "call-of-duty",
+    "name": "Call of Duty",
+    "cover": "/games/call-of-duty.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen™ 5 1400 or Intel® Core™ i5-6600",
+      "gpu": "AMD Radeon™ RX 470, NVIDIA® GeForce® GTX 970 / 1060 or Intel® Arc™ A580",
+      "ramGB": 8,
+      "storageGB": 115,
+      "os": "Windows® 10 64 Bit (latest update)*",
+      "directx": "",
+      "notes": "*Trial, Beta or Insider versions of compatible Windows® operating systems may not be supported. SSD with 115 GB available space at launch.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen™ 5 3600 or Intel® Core™ i7-8700K",
+      "gpu": "AMD Radeon™ RX 6600XT, NVIDIA® GeForce® RTX 3060 or Intel® Arc™ B580",
+      "ramGB": 16,
+      "storageGB": 115,
+      "os": "Windows® 11 64 Bit (latest update)*",
+      "directx": "Phiên bản 12",
+      "notes": "*Trial, Beta or Insider versions of compatible Windows® operating systems may not be supported. SSD with 115 GB available space at launch.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 274
+  },
+  {
+    "id": "g008",
+    "slug": "arknights-endfield",
+    "name": "Arknights: Endfield",
+    "cover": "/games/arknights-endfield.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-9400F",
+      "gpu": "NVIDIA GeForce GTX 1060",
+      "ramGB": 16,
+      "storageGB": 60,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-10700K",
+      "gpu": "NVIDIA GeForce RTX 2060",
+      "ramGB": 16,
+      "storageGB": 60,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 263
+  },
+  {
+    "id": "g019",
+    "slug": "cyberpunk-2077",
+    "name": "Cyberpunk 2077",
+    "cover": "/games/cyberpunk-2077.jpg",
+    "minimum": {
+      "cpu": "Core i7-6700 or Ryzen 5 1600",
+      "gpu": "GeForce GTX 1060 6GB or Radeon RX 580 8GB or Arc A380",
+      "ramGB": 12,
+      "storageGB": 70,
+      "os": "64-bit Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required. Attention: In this game you will encounter a variety of visual effects that may provide seizures or loss of consciousness in a minority of people. If you or someone you know experiences any of the above symptoms while playing, stop and seek medical attention immediately.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Core i7-12700 or Ryzen 7 7800X3D",
+      "gpu": "GeForce RTX 2060 SUPER or Radeon RX 5700 XT or Arc A770",
+      "ramGB": 16,
+      "storageGB": 70,
+      "os": "64-bit Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 258
+  },
+  {
+    "id": "g050",
+    "slug": "lies-of-p",
+    "name": "Lies of P",
+    "cover": "/games/lies-of-p.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen 3 1200／Intel Core i3-6300",
+      "gpu": "AMD Radeon RX 560 4GB / NVIDIA GeForce GTX 960 4GB",
+      "ramGB": 8,
+      "storageGB": 50,
+      "os": "Windows 10 64bit",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen 3 1200／Intel Core i3-6300",
+      "gpu": "AMD Radeon RX 6500 XT 4GB / NVIDIA GeForce GTX 1660 6GB",
+      "ramGB": 16,
+      "storageGB": 50,
+      "os": "Windows 10 64bit",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 237
+  },
+  {
+    "id": "g076",
+    "slug": "resident-evil-requiem",
+    "name": "Resident Evil Requiem",
+    "cover": "/games/resident-evil-requiem.jpg",
+    "minimum": {
+      "cpu": "Intel corei5-8500 / AMD Ryzen 5 3500",
+      "gpu": "GeForce GTX 1660 6GB /  Radeon RX 5500 XT 8GB",
+      "ramGB": 16,
+      "storageGB": null,
+      "os": "Windows 11 (64bit required)",
+      "directx": "Phiên bản 12",
+      "notes": "Supports 1080p gameplay (using upscaling, native resolution of 640p)/30fps. Note: Frame rate may drop when the processing load is high. An SSD is required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-8700 / AMD Ryzen 5 5500",
+      "gpu": "GeForce RTX 2060 Super 8GB / Radeon RX 6600 8GB",
+      "ramGB": 16,
+      "storageGB": null,
+      "os": "Windows 11 (64bit required)",
+      "directx": "Phiên bản 12",
+      "notes": "Supports 1080p gameplay (using upscaling, native resolution of 720p)/60fps. Note: Frame rate may drop when the processing load is high. An SSD is required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 231
+  },
+  {
+    "id": "g093",
+    "slug": "valheim",
+    "name": "Valheim",
+    "cover": "/games/valheim.jpg",
+    "minimum": {
+      "cpu": "2.6 GHz Quad Core or similar",
+      "gpu": "GeForce GTX 950 or Radeon HD 7970",
+      "ramGB": 8,
+      "storageGB": 1,
+      "os": "Windows 10 or later",
+      "directx": "Phiên bản 11",
+      "notes": "The following languages have been partially translated by the community: Svenska, Italiano, Romanian, български, македонски, Suomi, Dansk, íslenska, Lietuvių kalba, čeština, Magyar nyelv, Português europeu, 한국어 (불완전한), Norsk, ภาษาไทย, ქართული ენა, Abenaki, Slovenčina",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "i5 3GHz or Ryzen 5 3GHz",
+      "gpu": "GeForce GTX 1060 or Radeon RX 580",
+      "ramGB": 16,
+      "storageGB": 1,
+      "os": "Windows 10 or later",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 223
+  },
+  {
+    "id": "g010",
+    "slug": "assassins-creed-shadows",
+    "name": "Assassin’s Creed Shadows",
+    "cover": "/games/assassins-creed-shadows.jpg",
+    "minimum": {
+      "cpu": "INTEL® Core TM i7 8700K AMD RYZEN 5 3600",
+      "gpu": "NVIDIA® GEFORCE GTX 1650 4GB / AMD RX-5500 XT 8GB / INTEL® ARC TM A380 6GB (REBAR ON)\"",
+      "ramGB": 16,
+      "storageGB": 115,
+      "os": "Windows 10/11",
+      "directx": "Phiên bản 12",
+      "notes": "The game must be installed on a SSD.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5 11600k/AMD Ryzen™ 5 5600x",
+      "gpu": "Nvidia® GeForce RTX™ 3060Ti 8GB/AMD Radeon™ RX 6700 XT 12GB/Intel® Arc™ B580 12GB (REBAR ON)",
+      "ramGB": 16,
+      "storageGB": 115,
+      "os": "Windows 10/11",
+      "directx": "Phiên bản 12",
+      "notes": "The game must be installed on a SSD.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 216
+  },
+  {
+    "id": "g073",
+    "slug": "rob-run",
+    "name": "ROB RUN",
+    "cover": "/games/rob-run.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-6600K or AMD Ryzen R5 1600 processor",
+      "gpu": "NVIDIA GeForce GTX 1050 Ti or AMD Radeon RX 580 or Intel Arc A380",
+      "ramGB": 12,
+      "storageGB": 20,
+      "os": "Windows 10 or later",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-9600K or AMD Ryzen 5 3600 processor",
+      "gpu": "NVIDIA GeForce RTX 2070 or AMD Radeon RX 5700 XT or Intel Arc B570",
+      "ramGB": 16,
+      "storageGB": 20,
+      "os": "Windows 10 or later",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 207
+  },
+  {
+    "id": "g075",
+    "slug": "resident-evil-4",
+    "name": "Resident Evil 4",
+    "cover": "/games/resident-evil-4.jpg",
+    "minimum": {
+      "cpu": "AMD Ryzen 3 1200 / Intel Core i5-7500",
+      "gpu": "AMD Radeon RX 560 with 4GB VRAM / NVIDIA GeForce GTX 1050 Ti with 4GB VRAM",
+      "ramGB": 8,
+      "storageGB": null,
+      "os": "Windows 10 (64 bit)",
+      "directx": "Phiên bản 12",
+      "notes": "Estimated performance (when set to Prioritize Performance): 1080p/45fps. ・Framerate might drop in graphics-intensive scenes. ・AMD Radeon RX 6700 XT or NVIDIA GeForce RTX 2060 required to support ray tracing.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "AMD Ryzen 5 3600 / Intel Core i7 8700",
+      "gpu": "AMD Radeon RX 5700 / NVIDIA GeForce GTX 1070",
+      "ramGB": 16,
+      "storageGB": null,
+      "os": "Windows 10 (64 bit)/Windows 11 (64 bit)",
+      "directx": "Phiên bản 12",
+      "notes": "Estimated performance: 1080p/60fps ・Framerate might drop in graphics-intensive scenes. ・AMD Radeon RX 6700 XT or NVIDIA GeForce RTX 2070 required to support ray tracing.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 205
+  },
+  {
+    "id": "g013",
+    "slug": "blue-archive",
+    "name": "Blue Archive",
+    "cover": "/games/blue-archive.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3 - 540 3.06 GHz",
+      "gpu": "GeForce GTX650Ti",
+      "ramGB": 4,
+      "storageGB": 19,
+      "os": "Windows 10",
+      "directx": "Version 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "",
+      "gpu": "",
+      "ramGB": null,
+      "storageGB": null,
+      "os": "Windows 11",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 201
+  },
+  {
+    "id": "g045",
+    "slug": "grand-theft-auto-v-legacy",
+    "name": "Grand Theft Auto V Legacy",
+    "cover": "/games/grand-theft-auto-v-legacy.png",
+    "minimum": {
+      "cpu": "Intel Core 2 Quad CPU Q6600 @ 2.40GHz (4 CPUs) / AMD Phenom 9850 Quad-Core Processor (4 CPUs) @ 2.5GHz",
+      "gpu": "NVIDIA 9800 GT 1GB / AMD HD 4870 1GB (DX 10, 10.1, 11)",
+      "ramGB": 4,
+      "storageGB": 125,
+      "os": "Windows 10 64 Bit",
+      "directx": "",
+      "notes": "Over time downloadable content and programming changes will change the system requirements for this game. Please refer to your hardware manufacturer and for current compatibility information. Some system components such as mobile chipsets, integrated, and AGP graphics cards may be incompatible. Unlisted specifications may not be supported by publisher. Other requirements: Installation and online play requires log-in to Rockstar Games Social Club (13+) network; internet connection required for activation, online play, and periodic entitlement verification; software installations required including Rockstar Games Social Club platform, DirectX , Chromium, and Microsoft Visual C++ 2008 sp1 Redistributable Package, and authentication software that recognizes certain hardware attributes for entitlement, digital rights management, system, and other support purposes. SINGLE USE SERIAL CODE REGISTRATION VIA INTERNET REQUIRED; REGISTRATION IS LIMITED TO ONE ROCKSTAR GAMES SOCIAL CLUB ACCOUNT (13+) PER SERIAL CODE; ONLY ONE PC LOG-IN ALLOWED PER SOCIAL CLUB ACCOUNT AT ANY TIME; SERIAL CODE(S) ARE NON-TRANSFERABLE ONCE USED; SOCIAL CLUB ACCOUNTS ARE NON-TRANSFERABLE. Partner Requirements: Please check the terms of service of this site before purchasing this software.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5 3470 @ 3.2GHz (4 CPUs) / AMD X8 FX-8350 @ 4GHz (8 CPUs)",
+      "gpu": "NVIDIA GTX 660 2GB / AMD HD 7870 2GB",
+      "ramGB": 8,
+      "storageGB": 125,
+      "os": "Windows 10 64 Bit",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 196
+  },
+  {
+    "id": "g024",
+    "slug": "deadlock",
+    "name": "Deadlock",
+    "cover": "/games/deadlock.jpg",
+    "minimum": {
+      "cpu": "TBD",
+      "gpu": "TBD",
+      "ramGB": null,
+      "storageGB": null,
+      "os": "TBD",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "",
+      "gpu": "",
+      "ramGB": null,
+      "storageGB": null,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 192
+  },
+  {
+    "id": "g027",
+    "slug": "dont-starve-together",
+    "name": "Don't Starve Together",
+    "cover": "/games/dont-starve-together.jpg",
+    "minimum": {
+      "cpu": "1.7+ GHz or better",
+      "gpu": "Radeon HD5450 or better; 256 MB or higher",
+      "ramGB": 1,
+      "storageGB": 3,
+      "os": "",
+      "directx": "Phiên bản 9.0c",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 184
+  },
+  {
+    "id": "g009",
+    "slug": "asphalt-legends",
+    "name": "Asphalt Legends",
+    "cover": "/games/asphalt-legends.jpg",
+    "minimum": {
+      "cpu": "Core i3-3110M | AMD Ryzen 3 3300U or better",
+      "gpu": "Intel HD Graphics 4600 | NVIDIA GeForce GT 630 | Radeon HD 6570 or better",
+      "ramGB": 8,
+      "storageGB": 10,
+      "os": "Windows 10 or later",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Core i5-4460 | AMD Ryzen 5 3400G or better",
+      "gpu": "Intel Iris | NVIDIA GeForce GT 1030 | ATI Radeon HD 5850 or better",
+      "ramGB": 12,
+      "storageGB": 10,
+      "os": "Windows 10 or later",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 182
+  },
+  {
+    "id": "g089",
+    "slug": "the-sims-4",
+    "name": "The Sims 4",
+    "cover": "/games/the-sims-4.jpg",
+    "minimum": {
+      "cpu": "3.3 GHz Intel Core i3-3220 (2 cores, 4 threads), AMD Ryzen 3 1200 3.1 GHz (4 cores) or better",
+      "gpu": "128 MB of Video RAM and support for Pixel Shader 3.0. Supported Video Cards: NVIDIA GeForce 6600 or better, ATI Radeon X1300 or better, Intel GMA X4500 or better",
+      "ramGB": 4,
+      "storageGB": 26,
+      "os": "64 Bit Required. Windows 10",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel core i5 (4 cores), AMD Ryzen 5 or better",
+      "gpu": "1 GB of Video RAM, NVIDIA GTX 650, AMD Radeon HD 7750, or better",
+      "ramGB": 8,
+      "storageGB": 51,
+      "os": "64 Bit Windows 10",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 180
+  },
+  {
+    "id": "g048",
+    "slug": "honkai-star-rail",
+    "name": "Honkai: Star Rail",
+    "cover": "/games/honkai-star-rail.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5-4460 or AMD tương đương",
+      "gpu": "NVIDIA® GeForce® GTX 1050 hoặc card đồ họa rời tương đương",
+      "ramGB": 8,
+      "storageGB": 70,
+      "os": "Windows® 10 (64-bit Required) trở lên",
+      "directx": "Phiên bản 11",
+      "notes": "Yêu cầu card đồ họa rời. Cấu hình được HoYoverse xếp vào mức Supported Specifications.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i7-9700 or AMD tương đương",
+      "gpu": "NVIDIA® GeForce® GTX 1060 (VRAM 6GB) hoặc card đồ họa rời mạnh hơn",
+      "ramGB": 16,
+      "storageGB": 70,
+      "os": "Windows® 10 (64-bit Required) trở lên",
+      "directx": "Phiên bản 11",
+      "notes": "Yêu cầu card đồ họa rời. SSD được khuyến nghị.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 179
+  },
+  {
+    "id": "g011",
+    "slug": "battlefield-6",
+    "name": "Battlefield 6",
+    "cover": "/games/battlefield-6.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-8400, AMD Ryzen 5 2600",
+      "gpu": "Nvidia RTX 2060, AMD Radeon RX 5600 XT 6GB, Intel Arc A380",
+      "ramGB": 16,
+      "storageGB": 55,
+      "os": "Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "TPM 2.0 Enabled UEFI SECURE BOOT Enabled HVCI Capable VBS Capable",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-10700, AMD Ryzen 7 3700X",
+      "gpu": "Nvidia RTX 3060Ti, AMD Radeon RX 6700-XT, Intel Arc B580",
+      "ramGB": 16,
+      "storageGB": 80,
+      "os": "Windows 11",
+      "directx": "Phiên bản 12",
+      "notes": "TPM 2.0 Enabled UEFI SECURE BOOT Enabled HVCI Capable VBS Capable",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 167
+  },
+  {
+    "id": "g046",
+    "slug": "hearts-of-iron-iv",
+    "name": "Hearts of Iron IV",
+    "cover": "/games/hearts-of-iron-iv.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5 750 | AMD® FX 4300",
+      "gpu": "Nvidia® GeForce™ GTX 470 (1.28GB) | AMD® HD 5850 (1GB) | Intel Iris Xe G7 (Tiger Lake) | AMD® Radeon™ RX Vega 11",
+      "ramGB": 4,
+      "storageGB": 2,
+      "os": "Windows® 10 Home 64 Bit",
+      "directx": "Phiên bản 9.0c",
+      "notes": "Mouse and keyboard are required. / Latest available WHQL drivers from both manufacturers/ Internet Connection or LAN for multiplayer, Up to 32 other players in multiplayer mode.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5 2500K | AMD® Ryzen 3 2200G",
+      "gpu": "Nvidia® GeForce™ GTX 570 (1.28GB) | AMD® Radeon™ HD 7970 (3GB) | Intel Iris Xe G7 (Tiger Lake)",
+      "ramGB": 6,
+      "storageGB": 2,
+      "os": "Windows® 10 Home 64 bit",
+      "directx": "Phiên bản 9.0c",
+      "notes": "Mouse and keyboard are required. / Latest available WHQL drivers from both manufacturers. / Internet Connection or LAN for multiplayer, Up to 32 other players in multiplayer mode.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 164
+  },
+  {
+    "id": "g035",
+    "slug": "euro-truck-simulator-2",
+    "name": "Euro Truck Simulator 2",
+    "cover": "/games/euro-truck-simulator-2.png",
+    "minimum": {
+      "cpu": "Intel Core i5-6400 or AMD Ryzen 3 1200 or similar",
+      "gpu": "NVIDIA GeForce GTX 660 or AMD Radeon RX 460 or Intel HD 630 (2GB VRAM)",
+      "ramGB": 8,
+      "storageGB": 25,
+      "os": "Windows 10 64-bit",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-9600 or AMD Ryzen 5 3600 or similar",
+      "gpu": "NVIDIA GeForce GTX 1660 or AMD Radeon RX 590 (2GB VRAM)",
+      "ramGB": 12,
+      "storageGB": 25,
+      "os": "Windows 10 64-bit",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 163
+  },
+  {
+    "id": "g042",
+    "slug": "geometry-dash",
+    "name": "Geometry Dash",
+    "cover": "/games/geometry-dash.jpg",
+    "minimum": {
+      "cpu": "2.0+ GHz",
+      "gpu": "OpenGL 2.0 support",
+      "ramGB": null,
+      "storageGB": 1,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": null,
+    "active": true,
+    "popularity": 159
+  },
+  {
+    "id": "g051",
+    "slug": "limbus-company",
+    "name": "Limbus Company",
+    "cover": "/games/limbus-company.png",
+    "minimum": {
+      "cpu": "Intel Core i5",
+      "gpu": "GeForce GT 1030",
+      "ramGB": 8,
+      "storageGB": 10,
+      "os": "Windows 10",
+      "directx": "Phiên bản 10",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5",
+      "gpu": "GeForce GT 1030",
+      "ramGB": 8,
+      "storageGB": 10,
+      "os": "Windows 10",
+      "directx": "Phiên bản 10",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 158
+  },
+  {
+    "id": "g090",
+    "slug": "the-witcher-3-wild-hunt-remastered",
+    "name": "The Witcher 3: Wild Hunt — Remastered",
+    "cover": "/games/the-witcher-3-wild-hunt-remastered.jpg",
+    "minimum": {
+      "cpu": "Core i5-8400 / Ryzen 5 2600",
+      "gpu": "GeForce GTX 1660 / Radeon RX 5500 XT 8GB / Arc A580",
+      "ramGB": 12,
+      "storageGB": null,
+      "os": "64-bit Windows 11",
+      "directx": "",
+      "notes": "VRAM 6 GB",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7 8700K / AMD Ryzen 5 3600X",
+      "gpu": "RTX 2060 Super / AMD Radeon RX 6600 XT / Intel Arc B580",
+      "ramGB": 16,
+      "storageGB": null,
+      "os": "64-bit Windows 11",
+      "directx": "",
+      "notes": "VRAM 8 GB",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 158
+  },
+  {
+    "id": "g064",
+    "slug": "overwatch",
+    "name": "Overwatch",
+    "cover": "/games/overwatch.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i3 or AMD Phenom™ X3 8650",
+      "gpu": "NVIDIA® GeForce® GTX 600 series, AMD Radeon™ HD 7000 series",
+      "ramGB": 6,
+      "storageGB": 50,
+      "os": "Windows® 10 64-bit (latest Service Pack)",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i7 or AMD Ryzen™ 5",
+      "gpu": "NVIDIA® GeForce® GTX 1060/ GeForce® GTX 1650 or AMD R9 380/AMD RX 6400 or Intel® Arc™ A770",
+      "ramGB": 8,
+      "storageGB": 50,
+      "os": "Windows® 10 64-bit (latest Service Pack)",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 150
+  },
+  {
+    "id": "g006",
+    "slug": "aniimo",
+    "name": "Aniimo",
+    "cover": "/games/aniimo.jpg",
+    "minimum": {
+      "cpu": "Intel Core i7-4770 / AMD Ryzen 7 2700",
+      "gpu": "NVIDIA GeForce GTX 970 / AMD Radeon RX 5600",
+      "ramGB": 8,
+      "storageGB": 40,
+      "os": "Windows10",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-10700 / AMD Ryzen 5 5600 or better",
+      "gpu": "NVIDIA GeForce RTX 3060 / AMD Radeon RX 6700 or better",
+      "ramGB": 16,
+      "storageGB": 40,
+      "os": "Windows10 or above",
+      "directx": "Phiên bản 11",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 140
+  },
+  {
+    "id": "g055",
+    "slug": "monster-hunter-wilds",
+    "name": "Monster Hunter Wilds",
+    "cover": "/games/monster-hunter-wilds.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i5-10400 or Intel® Core™ i3-12100 or AMD Ryzen™ 5 3600",
+      "gpu": "NVIDIA® GeForce® GTX 1660(VRAM 6GB) or AMD Radeon™ RX 5500 XT(VRAM 8GB)",
+      "ramGB": 16,
+      "storageGB": 75,
+      "os": "Windows®10 (64-bit Required)/Windows®11 (64-bit Required)",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required. This game is expected to run at 1080p (upscaled from 720 native resolution) / 30 fps under the \"Lowest\" graphics setting. DirectStorage supported.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5-10400 or Intel® Core™ i3-12100 or AMD Ryzen™ 5 3600",
+      "gpu": "NVIDIA® GeForce® RTX 2060 Super(VRAM 8GB) or　AMD Radeon™ RX 6600(VRAM 8GB)",
+      "ramGB": 16,
+      "storageGB": 75,
+      "os": "Windows®10 (64-bit Required)/Windows®11 (64-bit Required)",
+      "directx": "Phiên bản 12",
+      "notes": "SSD required. This game is expected to run at 1080p / 60 fps (with Frame Generation enabled) under the \"Medium\" graphics setting. DirectStorage supported.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 140
+  },
+  {
+    "id": "g038",
+    "slug": "fortnite",
+    "name": "Fortnite",
+    "cover": "/games/fortnite.jpg",
+    "minimum": {
+      "cpu": "Intel® Core™ i3-3225 (3.3 GHz)",
+      "gpu": "Intel® HD Graphics 4000 or AMD Radeon™ Vega 8",
+      "ramGB": 8,
+      "storageGB": null,
+      "os": "Windows® 10 (64-bit, Version 1703 trở lên)",
+      "directx": "Phiên bản 11",
+      "notes": "Đây là cấu hình tối thiểu để chạy Fortnite. Hiệu năng thực tế phụ thuộc vào thiết lập đồ họa và chế độ chơi.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel® Core™ i5-7300U (3.5 GHz) or AMD Ryzen™ 3 3300U or tương đương",
+      "gpu": "NVIDIA® GeForce® GTX 960 or AMD Radeon™ R9 280 hoặc GPU DirectX 11 tương đương (VRAM 2 GB)",
+      "ramGB": 16,
+      "storageGB": null,
+      "os": "Windows® 10/11 (64-bit Required)",
+      "directx": "Phiên bản 11",
+      "notes": "Epic khuyến nghị sử dụng NVMe SSD để có trải nghiệm tốt hơn.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 138
+  },
+  {
+    "id": "g034",
+    "slug": "eternal-return",
+    "name": "Eternal Return",
+    "cover": "/games/eternal-return.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-6400, AMD Ryzen 5 2600",
+      "gpu": "NVIDIA GeForce GTX 650 Ti, AMD Radeon HD 7770",
+      "ramGB": 8,
+      "storageGB": 20,
+      "os": "WINDOWS® 10 (64Bit)",
+      "directx": "Phiên bản 11",
+      "notes": "Installing the game on an SSD improves loading times.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-8400, AMD Ryzen 5 3500X",
+      "gpu": "NVIDIA GeForce GTX 1060, AMD Radeon RX 580",
+      "ramGB": 16,
+      "storageGB": 20,
+      "os": "WINDOWS 11 (64Bit)",
+      "directx": "Phiên bản 11",
+      "notes": "Installing the game on an SSD improves loading times.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 104
+  },
+  {
+    "id": "g082",
+    "slug": "street-fighter-6",
+    "name": "Street Fighter 6",
+    "cover": "/games/street-fighter-6.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-7500 / AMD Ryzen 3 1200",
+      "gpu": "GTX1060 (VRAM 6GB) / Radeon RX 580 (VRAM 4GB)",
+      "ramGB": 8,
+      "storageGB": 60,
+      "os": "Windows 10 (64 bit required)",
+      "directx": "Phiên bản 12",
+      "notes": "- The framerate may drop during graphic-intensive scenes. - Additional storage is required for each subsequent update.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7 8700 / AMD Ryzen 5 3600",
+      "gpu": "RTX2070 / Radeon RX 5700XT",
+      "ramGB": 16,
+      "storageGB": 60,
+      "os": "Windows 10 (64 bit)/Windows 11 (64 bit)",
+      "directx": "Phiên bản 12",
+      "notes": "- The framerate may drop during graphic-intensive scenes. - Additional storage is required for each subsequent update.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 93
+  },
+  {
+    "id": "g066",
+    "slug": "palworld",
+    "name": "Palworld",
+    "cover": "/games/palworld.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-9400F",
+      "gpu": "GeForce GTX 1660",
+      "ramGB": 16,
+      "storageGB": 40,
+      "os": "Windows 10 (64-Bit)",
+      "directx": "Phiên bản 11",
+      "notes": "SSD Required - Performance may vary depending on the amount of active Pals.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-12400 / AMD Ryzen 5 5600X",
+      "gpu": "GeForce RTX 3060 Ti / Radeon RX 6700 XT",
+      "ramGB": 32,
+      "storageGB": 40,
+      "os": "Windows 11 (64-Bit)",
+      "directx": "Phiên bản 11",
+      "notes": "SSD Required - Performance may vary depending on the amount of active Pals.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 86
+  },
+  {
+    "id": "g052",
+    "slug": "marvel-rivals",
+    "name": "Marvel Rivals",
+    "cover": "/games/marvel-rivals.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-6600K or AMD Ryzen 5 1600X",
+      "gpu": "NVIDIA GeForce GTX 1060 / AMD RX 580 / Intel Arc A380",
+      "ramGB": 16,
+      "storageGB": 70,
+      "os": "Windows 10 64-bit (1909 or newer)",
+      "directx": "Phiên bản 12",
+      "notes": "We recommend you install the game on SSD drive for better experience.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-10400 or AMD Ryzen 5 5600X",
+      "gpu": "NVIDIA GeForce RTX 2060 (Super) / AMD RX 5700-XT / Intel Arc A750",
+      "ramGB": 16,
+      "storageGB": 70,
+      "os": "Windows 10 64-bit (1909 or newer)",
+      "directx": "Phiên bản 12",
+      "notes": "We recommend you install the game on SSD drive for better experience.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 83
+  },
+  {
+    "id": "g031",
+    "slug": "elden-ring",
+    "name": "ELDEN RING",
+    "cover": "/games/elden-ring.png",
+    "minimum": {
+      "cpu": "INTEL CORE I5-8400 or AMD RYZEN 3 3300X",
+      "gpu": "NVIDIA GEFORCE GTX 1060 3 GB or AMD RADEON RX 580 4 GB",
+      "ramGB": 12,
+      "storageGB": 60,
+      "os": "Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "INTEL CORE I7-8700K or AMD RYZEN 5 3600X",
+      "gpu": "NVIDIA GEFORCE GTX 1070 8 GB or AMD RADEON RX VEGA 56 8 GB",
+      "ramGB": 16,
+      "storageGB": 60,
+      "os": "Windows 10/11",
+      "directx": "Phiên bản 12",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 81
+  },
+  {
+    "id": "g014",
+    "slug": "bongo-cat",
+    "name": "Bongo Cat",
+    "cover": "/games/bongo-cat.jpg",
+    "minimum": {
+      "cpu": "Intel i5 5200 or AMD Ryzen 5 5600X",
+      "gpu": "Any",
+      "ramGB": 1,
+      "storageGB": 1,
+      "os": "Windows 10 / 11",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel i5 10500 or AMD Ryzen 7",
+      "gpu": "Any",
+      "ramGB": 2,
+      "storageGB": 1,
+      "os": "Windows 10 / 11",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 78
+  },
+  {
+    "id": "g070",
+    "slug": "phantom-blade-zero",
+    "name": "Phantom Blade Zero",
+    "cover": "/games/phantom-blade-zero.jpg",
+    "minimum": {
+      "cpu": "Intel Core i7-8700K / AMD Ryzen 5 3600",
+      "gpu": "NVIDIA GeForce GTX 1660 6GB / AMD Radeon RX 5500 XT 8GB",
+      "ramGB": 16,
+      "storageGB": 145,
+      "os": "Windows 10/11 (64bit required)",
+      "directx": "Phiên bản 12",
+      "notes": "1080p / 30 FPS with upscaling enabled. SSD installation required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5-10600K / AMD Ryzen 5 5600X",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti 8GB / AMD Radeon RX 6700 XT 12GB",
+      "ramGB": 16,
+      "storageGB": 145,
+      "os": "Windows 10/11 (64bit required)",
+      "directx": "Phiên bản 12",
+      "notes": "1440p / 60 FPS with upscaling enabled. SSD installation required.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 78
+  },
+  {
+    "id": "g062",
+    "slug": "nier-automata",
+    "name": "NieR:Automata",
+    "cover": "/games/nier-automata.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3 2100 or AMD A8-6500",
+      "gpu": "NVIDIA GeForce GTX 770 VRAM 2GB or AMD Radeon R9 270X VRAM 2GB",
+      "ramGB": 4,
+      "storageGB": 50,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "Mouse, keyboard and game pad (XInput only). Screen resolution: 1280x720. This product only supports MS-IME keyboard input. There is a possibility that other IME will not function correctly with it.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i5 4670 or AMD A10-7850K",
+      "gpu": "NVIDIA GeForce GTX 980 VRAM 4GB or AMD Radeon R9 380X VRAM 4GB",
+      "ramGB": 8,
+      "storageGB": 50,
+      "os": "",
+      "directx": "Phiên bản 11",
+      "notes": "Mouse, keyboard and game pad (XInput only). Screen resolution: 1920x1080. Depending on the monitor and PC graphics card environment and setup used, this title can expand its display resolution to 4K. However, please be aware that 4K resolutions are not officially supported. This product only supports MS-IME keyboard input. There is a possibility that other IME will not function correctly with it.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 75
+  },
+  {
+    "id": "g100",
+    "slug": "zenless-zone-zero",
+    "name": "Zenless Zone Zero",
+    "cover": "/games/zenless-zone-zero.jpg",
+    "minimum": {
+      "cpu": "i5 Intel Core (7th Gen)",
+      "gpu": "GeForce GTX970",
+      "ramGB": 8,
+      "storageGB": 75,
+      "os": "Win10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "HDD Supported, SSD Recommended",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "i7 Intel Core (10th Gen)",
+      "gpu": "GeForce GTX1660",
+      "ramGB": 8,
+      "storageGB": 75,
+      "os": "Win10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "HDD Supported, SSD Recommended",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 71
+  },
+  {
+    "id": "g012",
+    "slug": "black-myth-wukong",
+    "name": "Black Myth: Wukong",
+    "cover": "/games/black-myth-wukong.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-8400 / AMD Ryzen 5 1600",
+      "gpu": "NVIDIA GeForce GTX 1060 6GB / AMD Radeon RX 580 8GB",
+      "ramGB": 16,
+      "storageGB": 130,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 11",
+      "notes": "HDD Supported, SSD Recommended. The above specifications were tested with DLSS/FSR/XeSS enabled.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-9700 / AMD Ryzen 5 5500",
+      "gpu": "NVIDIA GeForce RTX 2060 / AMD Radeon RX 5700 XT / INTEL Arc A750",
+      "ramGB": 16,
+      "storageGB": 130,
+      "os": "Windows 10 64-bit",
+      "directx": "Phiên bản 12",
+      "notes": "SSD Required. The above specifications were tested with DLSS/FSR/XeSS enabled.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 39
+  },
+  {
+    "id": "g068",
+    "slug": "persona-3-reload",
+    "name": "Persona 3 Reload",
+    "cover": "/games/persona-3-reload.jpg",
+    "minimum": {
+      "cpu": "Intel Core i5-2300, AMD FX-4350",
+      "gpu": "NVIDIA GeForce GTX 650 Ti, 2 GB; AMD Radeon HD 7850, 2 GB",
+      "ramGB": 8,
+      "storageGB": 30,
+      "os": "Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "Performance Target: 720p, low graphics settings, @ 30 FPS. Microsoft no longer supports Windows 10 or older versions.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Intel Core i7-4790, AMD Ryzen 5 1400",
+      "gpu": "NVIDIA GeForce GTX 1650, 4 GB, AMD Radeon R9 290X, 4 GB",
+      "ramGB": 8,
+      "storageGB": 30,
+      "os": "Windows 10",
+      "directx": "Phiên bản 12",
+      "notes": "Performance Target: 1080p, high graphics settings, @ 60 FPS. Microsoft no longer supports Windows 10 or older versions.",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 39
+  },
+  {
+    "id": "g071",
+    "slug": "probably-stolen-cyberpunk-shopkeeper-sim",
+    "name": "Probably Stolen - Cyberpunk Shopkeeper Sim",
+    "cover": "/games/probably-stolen-cyberpunk-shopkeeper-sim.jpg",
+    "minimum": {
+      "cpu": "Intel Core i3 or equivalent",
+      "gpu": "GTX 650ti equivalent or higher",
+      "ramGB": 8,
+      "storageGB": 1,
+      "os": "Win 10, x64",
+      "directx": "Phiên bản 10",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "",
+      "gpu": "",
+      "ramGB": null,
+      "storageGB": null,
+      "os": "",
+      "directx": "",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 16
+  },
+  {
+    "id": "g084",
+    "slug": "team-fortress-2",
+    "name": "Team Fortress 2",
+    "cover": "/games/team-fortress-2.png",
+    "minimum": {
+      "cpu": "Bộ xử lý 1.7 GHz hoặc cao hơn",
+      "gpu": "",
+      "ramGB": null,
+      "storageGB": 15,
+      "os": "",
+      "directx": "Phiên bản 8.1",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "recommended": {
+      "cpu": "Pentium 4 processor (3.0GHz, or better)",
+      "gpu": "",
+      "ramGB": 1,
+      "storageGB": 15,
+      "os": "",
+      "directx": "Phiên bản 9.0c",
+      "notes": "",
+      "source": "Trang cửa hàng chính thức / nhà phát hành",
+      "verifiedAt": "2026-01-15"
+    },
+    "active": true,
+    "popularity": 0
+  }
+]

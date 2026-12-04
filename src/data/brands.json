@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "asus",
+    "name": "ASUS",
+    "logo": "/brands/asus.webp",
+    "count": 33,
+    "featured": true,
+    "featuredOrder": 0
+  },
+  {
+    "slug": "lenovo",
+    "name": "Lenovo",
+    "logo": "/brands/lenovo.avif",
+    "count": 27,
+    "featured": true,
+    "featuredOrder": 1
+  },
+  {
+    "slug": "acer",
+    "name": "Acer",
+    "logo": "/brands/acer.webp",
+    "count": 18,
+    "featured": true,
+    "featuredOrder": 2
+  },
+  {
+    "slug": "dell",
+    "name": "Dell",
+    "logo": "/brands/dell.webp",
+    "count": 18,
+    "featured": true,
+    "featuredOrder": 3
+  },
+  {
+    "slug": "hp",
+    "name": "HP",
+    "logo": "/brands/hp.webp",
+    "count": 17,
+    "featured": true,
+    "featuredOrder": 4
+  },
+  {
+    "slug": "msi",
+    "name": "MSI",
+    "logo": "/brands/msi.png",
+    "count": 17,
+    "featured": true,
+    "featuredOrder": 5
+  },
+  {
+    "slug": "apple",
+    "name": "Apple",
+    "logo": "/brands/apple.webp",
+    "count": 9,
+    "featured": false,
+    "featuredOrder": 6
+  },
+  {
+    "slug": "gigabyte",
+    "name": "GIGABYTE",
+    "logo": "/brands/gigabyte.webp",
+    "count": 8,
+    "featured": false,
+    "featuredOrder": 7
+  },
+  {
+    "slug": "lg",
+    "name": "LG",
+    "logo": "/brands/lg.webp",
+    "count": 3,
+    "featured": false,
+    "featuredOrder": 8
+  }
+]
