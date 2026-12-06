@@ -4,14 +4,12 @@ import {
   Boxes,
   CheckCircle2,
   ClipboardList,
-  Copy,
   Gamepad2,
   History,
   Inbox,
   LayoutDashboard,
   MessageCircle,
   Package,
-  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -31,20 +29,19 @@ import { EmptyState } from '../components/EmptyState'
 import { Modal } from '../components/Modal'
 import { OrderStatusPill } from '../components/Header'
 import { Pagination } from '../components/Pagination'
-import { CATEGORY_GROUPS, CATEGORY_LABEL, formatCompact, formatDate, formatDateTime, formatPrice, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, storageLabel } from '../lib/format'
+import { SafeProductImage } from '../components/SafeProductImage'
+import { ACCOUNT_STATUS_LABEL, CATEGORY_GROUPS, CATEGORY_LABEL, formatCompact, formatDate, formatDateTime, formatPrice, INVITATION_STATUS_LABEL, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, ROLE_LABEL, SHIPMENT_STATUS_LABEL, storageLabel } from '../lib/format'
 import { usePageTitle } from '../lib/hooks'
 import { useApp, type ProductStatus } from '../store/AppContext'
-import { stockState } from '../lib/search'
 import type { Game, Order, Product } from '../types'
 
-type AdminTab = 'dashboard' | 'products' | 'orders' | 'support' | 'inventory' | 'users' | 'games' | 'catalog' | 'audit' | 'settings'
+type AdminTab = 'dashboard' | 'products' | 'orders' | 'support' | 'users' | 'games' | 'catalog' | 'audit' | 'settings'
 
 const NAV: { id: AdminTab; label: string; icon: typeof LayoutDashboard; adminOnly?: boolean }[] = [
   { id: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
   { id: 'products', label: 'Sản phẩm', icon: Package },
   { id: 'orders', label: 'Đơn hàng', icon: ClipboardList },
   { id: 'support', label: 'Hỗ trợ khách hàng', icon: MessageCircle },
-  { id: 'inventory', label: 'Tồn kho', icon: Boxes },
   { id: 'users', label: 'Người dùng', icon: Users },
   { id: 'games', label: 'Game Finder', icon: Gamepad2, adminOnly: true },
   { id: 'catalog', label: 'Danh mục & Brand', icon: Tags, adminOnly: true },
@@ -73,12 +70,16 @@ function nextStatus(status: Order['status']): Order['status'] | null {
   return FLOW[index + 1]
 }
 
+function needsOrderAction(order: Order): boolean {
+  return order.status === 'PENDING_PAYMENT' || order.status === 'CONFIRMED'
+}
+
 export function AdminPage() {
   const {
-    user, isAdmin, orders, allProducts, users, games, productStatus, setProductStatus, setVariantStatus, adjustStock, getVariantStock, getStock,
+    user, isAdmin, orders, allProducts, users, games, productStatus, setProductStatus, setVariantStatus, adjustStock, updateProductPrice, getVariantStock, getStock,
     updateOrderStatus, updateShipmentStatus, assignOrderStaff, markOrderPaid, confirmCodPayment, completeRefund, cancelOrder, updateGame, toggleGameActive, toast,
-    allBrands, allCategories, updateBrand, updateCategory, settings, updateSettings, auditLogs, stockMovements,
-    staffInvitations, inviteStaff, revokeStaffInvitation, setUserStatus, logAudit, createGame,
+    allBrands, allCategories, updateBrand, updateCategory, settings, updateSettings, auditLogs,
+    staffInvitations, inviteStaff, revokeStaffInvitation, removeStaffRole, setUserStatus, logAudit, createGame,
     chatConversations, conversationMessages, sendStaffReply, setConversationStatus, assignConversation, markConversationRead, staffChatUnread,
   } = useApp()
   const [params] = useSearchParams()
@@ -104,12 +105,14 @@ export function AdminPage() {
   const [productSort, setProductSort] = useState('default')
   const [productPage, setProductPage] = useState(1)
   const [stockTarget, setStockTarget] = useState<Product | null>(null)
-  const [stockDelta, setStockDelta] = useState(10)
+  const [stockDelta, setStockDelta] = useState(0)
   const [stockReason, setStockReason] = useState('')
+  const [priceInput, setPriceInput] = useState('')
 
   const [orderSearch, setOrderSearch] = useState('')
   const [orderFilter, setOrderFilter] = useState<'all' | Order['status']>('all')
   const [orderPaymentFilter, setOrderPaymentFilter] = useState<'all' | Order['paymentStatus']>('all')
+  const [orderPendingOnly, setOrderPendingOnly] = useState(false)
   const [orderFrom, setOrderFrom] = useState('')
   const [orderTo, setOrderTo] = useState('')
   const [orderPage, setOrderPage] = useState(1)
@@ -119,15 +122,11 @@ export function AdminPage() {
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
   const [staffReply, setStaffReply] = useState('')
 
-  const [inventorySearch, setInventorySearch] = useState('')
-  const [lowOnly, setLowOnly] = useState(false)
-  const [movementSearch, setMovementSearch] = useState('')
-
   const [userSearch, setUserSearch] = useState('')
   const [userKind, setUserKind] = useState<'customers' | 'staff' | 'invitations'>('customers')
   const [inviteOpen, setInviteOpen] = useState(false)
-  const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteResult, setInviteResult] = useState<string>('')
+  const [inviteTargetId, setInviteTargetId] = useState('')
+  const [staffRemoveTargetId, setStaffRemoveTargetId] = useState<string | null>(null)
   const [auditSearch, setAuditSearch] = useState('')
   const [auditAction, setAuditAction] = useState('all')
   const [gameSearch, setGameSearch] = useState('')
@@ -146,7 +145,7 @@ export function AdminPage() {
 
   useEffect(() => {
     setOrderPage(1)
-  }, [orderSearch, orderFilter, orderPaymentFilter, orderFrom, orderTo])
+  }, [orderSearch, orderFilter, orderPaymentFilter, orderPendingOnly, orderFrom, orderTo])
 
   const changeTab = (next: AdminTab) => {
     setTab(next)
@@ -160,11 +159,35 @@ export function AdminPage() {
   const revenueOrders = roleOrders.filter((o) => o.paymentStatus === 'PAID' || o.paymentStatus === 'REFUND_PENDING')
   const refundedTotal = roleOrders.filter((o) => o.paymentStatus === 'REFUNDED').reduce((sum, o) => sum + o.total, 0)
   const revenue = revenueOrders.reduce((sum, o) => sum + o.total, 0)
-  const pendingOrders = roleOrders.filter((o) => ['PENDING_PAYMENT', 'CONFIRMED'].includes(o.status)).length
+  const pendingOrders = roleOrders.filter(needsOrderAction).length
+  const pendingOnly = orderPendingOnly && pendingOrders > 0
   const lowStock = allProducts.filter((p) => p.stock <= settings.lowStockThreshold).length
-  const customers = users.filter((u) => u.role === 'CUSTOMER').length
+  const customers = users.filter((u) => u.role === 'CUSTOMER' && u.status !== 'DELETED' && u.status !== 'PENDING_VERIFICATION').length
+  const invitableCustomers = useMemo(() => {
+    const pending = staffInvitations.filter((invitation) => invitation.status === 'PENDING')
+    const pendingUserIds = new Set(pending.map((invitation) => invitation.userId).filter(Boolean))
+    const pendingEmails = new Set(pending.map((invitation) => invitation.email.toLowerCase()))
+    return users.filter(
+      (item) =>
+        item.role === 'CUSTOMER' &&
+        item.status === 'ACTIVE' &&
+        !pendingUserIds.has(item.id) &&
+        !pendingEmails.has(item.email.toLowerCase()),
+    )
+  }, [staffInvitations, users])
   const codUncollected = roleOrders.filter((o) => o.paymentMethod === 'COD' && o.status === 'COMPLETED' && o.paymentStatus === 'UNPAID')
   const selectedOrder = roleOrders.find((o) => o.id === selectedOrderId) ?? null
+  const staffRemoveTarget = users.find((item) => item.id === staffRemoveTargetId) ?? null
+  const adjustListPrice = stockTarget
+    ? stockTarget.originalPrice && stockTarget.originalPrice > stockTarget.price
+      ? stockTarget.originalPrice
+      : stockTarget.price
+    : 0
+  const adjustPriceValue = Number(priceInput) || 0
+  const adjustDiscount =
+    adjustListPrice > 0 && adjustPriceValue < adjustListPrice
+      ? Math.round(((adjustListPrice - adjustPriceValue) / adjustListPrice) * 100)
+      : 0
 
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date()
@@ -218,24 +241,17 @@ export function AdminPage() {
       const created = new Date(o.createdAt)
       const matchFrom = !orderFrom || created >= new Date(`${orderFrom}T00:00:00`)
       const matchTo = !orderTo || created <= new Date(`${orderTo}T23:59:59`)
-      return matchSearch && matchPayment && matchFrom && matchTo && (orderFilter === 'all' || o.status === orderFilter)
+      const matchAction = !pendingOnly || needsOrderAction(o)
+      return matchSearch && matchPayment && matchFrom && matchTo && matchAction && (orderFilter === 'all' || o.status === orderFilter)
     }),
-    [roleOrders, orderSearch, orderFilter, orderPaymentFilter, orderFrom, orderTo],
+    [roleOrders, orderSearch, orderFilter, orderPaymentFilter, pendingOnly, orderFrom, orderTo],
   )
   const orderPages = Math.max(1, Math.ceil(filteredOrders.length / 15))
   const visibleOrders = filteredOrders.slice((Math.min(orderPage, orderPages) - 1) * 15, Math.min(orderPage, orderPages) * 15)
 
-  const inventoryList = useMemo(
-    () => allProducts.filter((p) => (!inventorySearch || p.name.toLowerCase().includes(inventorySearch.toLowerCase())) && (!lowOnly || p.stock <= settings.lowStockThreshold)),
-    [allProducts, inventorySearch, lowOnly, settings.lowStockThreshold],
-  )
-  const filteredMovements = useMemo(
-    () => stockMovements.filter((m) => !movementSearch || `${m.productName} ${m.sku ?? ''} ${m.reason}`.toLowerCase().includes(movementSearch.toLowerCase())).slice(0, 40),
-    [movementSearch, stockMovements],
-  )
-
   const filteredUsers = useMemo(
     () => users.filter((u) => {
+      if (u.status === 'DELETED' || u.status === 'PENDING_VERIFICATION') return false
       const matchesSearch = !userSearch || `${u.username} ${u.fullName} ${u.email} ${u.phone}`.toLowerCase().includes(userSearch.toLowerCase())
       if (!matchesSearch) return false
       if (userKind === 'customers') return u.role === 'CUSTOMER'
@@ -278,9 +294,14 @@ export function AdminPage() {
   const categoryGroupLabel = (slug: string) =>
     CATEGORY_GROUPS.find((group) => (group.slugs as readonly string[]).includes(slug))?.label ?? CATEGORY_LABEL[slug] ?? slug
 
+  const customerConversations = useMemo(() => {
+    const staffAccountIds = new Set(users.filter((item) => item.role === 'ADMIN' || item.role === 'STAFF').map((item) => item.id))
+    return chatConversations.filter((conversation) => !conversation.customerId || !staffAccountIds.has(conversation.customerId))
+  }, [chatConversations, users])
+
   const visibleConversations = useMemo(
-    () => (user?.role === 'STAFF' ? chatConversations.filter((conversation) => conversation.assignedStaffId === user.id) : chatConversations),
-    [chatConversations, user],
+    () => (user?.role === 'STAFF' ? customerConversations.filter((conversation) => conversation.assignedStaffId === user.id) : customerConversations),
+    [customerConversations, user],
   )
   const sortedConversations = useMemo(
     () => [...visibleConversations].sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt)),
@@ -288,13 +309,18 @@ export function AdminPage() {
   )
   const selectedConversation = visibleConversations.find((conversation) => conversation.id === selectedConversationId) ?? null
   const supportMessages = selectedConversation ? conversationMessages(selectedConversation.id) : []
-  const assignableStaff = users.filter((item) => item.role === 'STAFF' || item.role === 'ADMIN')
+  const assignableStaff = users.filter((item) => (item.role === 'STAFF' || item.role === 'ADMIN') && item.status === 'ACTIVE')
 
   const selectConversation = (conversationId: string) => {
     setSelectedConversationId(conversationId)
     setStaffReply('')
     markConversationRead(conversationId, 'staff')
   }
+
+  useEffect(() => {
+    if (!selectedConversation || selectedConversation.unreadForStaff <= 0) return
+    markConversationRead(selectedConversation.id, 'staff')
+  }, [selectedConversation?.id, selectedConversation?.unreadForStaff, supportMessages.length, markConversationRead])
 
   const submitStaffReply = () => {
     if (!selectedConversation) return
@@ -426,13 +452,17 @@ export function AdminPage() {
   }
 
   const submitInvite = () => {
-    const result = inviteStaff(inviteEmail)
-    if (!result.ok || !result.invitation) {
+    if (!inviteTargetId) {
+      toast('Vui lòng chọn tài khoản khách hàng cần mời.', 'error')
+      return
+    }
+    const result = inviteStaff(inviteTargetId)
+    if (!result.ok) {
       toast(result.message, 'error')
       return
     }
-    setInviteResult(`/staff-invite/${result.invitation.token}`)
-    setInviteEmail('')
+    setInviteTargetId('')
+    setInviteOpen(false)
     toast(result.message, 'success')
   }
 
@@ -441,21 +471,46 @@ export function AdminPage() {
     toast(result.message, result.ok ? 'success' : 'error')
   }
 
+  const confirmRemoveStaff = () => {
+    if (!staffRemoveTarget) return
+    const result = removeStaffRole(staffRemoveTarget.id)
+    toast(result.message, result.ok ? 'success' : 'error')
+    if (result.ok) setStaffRemoveTargetId(null)
+  }
+
   const saveStock = () => {
     if (!stockTarget) return
-    if (!stockDelta) {
-      toast('Vui lòng nhập số lượng điều chỉnh khác 0.', 'error')
+    const nextPrice = Math.round(Number(priceInput))
+    if (isAdmin && (!Number.isFinite(nextPrice) || nextPrice <= 0)) {
+      toast('Giá bán phải là số dương.', 'error')
       return
     }
-    if (!stockReason.trim()) {
+    const priceChanged = isAdmin && nextPrice !== stockTarget.price
+    const stockChanged = stockDelta !== 0
+    if (!priceChanged && !stockChanged) {
+      toast('Chưa có thay đổi nào để lưu.', 'info')
+      return
+    }
+    if (stockChanged && !stockReason.trim()) {
       toast('Vui lòng nhập lý do điều chỉnh tồn kho.', 'error')
       return
     }
-    adjustStock(stockTarget.id, stockDelta, stockReason.trim())
-    toast(`Đã điều chỉnh tồn kho ${stockTarget.name}: ${stockDelta > 0 ? '+' : ''}${stockDelta} máy.`, 'success')
+    if (priceChanged) {
+      const result = updateProductPrice(stockTarget.id, nextPrice)
+      if (!result.ok) {
+        toast(result.message, 'error')
+        return
+      }
+      toast(result.message, 'success')
+    }
+    if (stockChanged) {
+      adjustStock(stockTarget.id, stockDelta, stockReason.trim())
+      toast(`Đã điều chỉnh tồn kho ${stockTarget.name}: ${stockDelta > 0 ? '+' : ''}${stockDelta} máy.`, 'success')
+    }
     setStockTarget(null)
-    setStockDelta(10)
+    setStockDelta(0)
     setStockReason('')
+    setPriceInput('')
   }
 
   const advanceOrder = (order: Order) => {
@@ -510,8 +565,8 @@ export function AdminPage() {
           {availableNav.map((item) => (
             <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} onClick={() => changeTab(item.id)}>
               <item.icon size={17} /> {item.label}
-              {item.id === 'orders' && pendingOrders > 0 && <em>{pendingOrders}</em>}
-              {item.id === 'support' && staffChatUnread > 0 && <em>{staffChatUnread}</em>}
+              {item.id === 'orders' && pendingOrders > 0 && <em className="nav-count-orders" title={`${pendingOrders} đơn hàng cần xử lý`} aria-label={`${pendingOrders} đơn hàng cần xử lý`}>{pendingOrders}</em>}
+              {item.id === 'support' && staffChatUnread > 0 && <em className="nav-count-chat" title={`${staffChatUnread} tin nhắn chưa đọc`} aria-label={`${staffChatUnread} tin nhắn chưa đọc`}>{staffChatUnread}</em>}
             </button>
           ))}
           <div className="admin-nav-foot">
@@ -654,10 +709,28 @@ export function AdminPage() {
                             <div className="table-product"><img src={product.images[0]} alt="" /><div><strong>{product.name}</strong><span>{product.brand} · {product.model}</span></div></div>
                           </td>
                           <td>{categoryGroupLabel(product.category)}</td>
-                          <td><strong>{formatPrice(product.price)}</strong><small className="payment-method">{product.variants.length} cấu hình</small></td>
+                          <td>
+                            <div className="admin-price-cell">
+                              <strong>{formatPrice(product.price)}</strong>
+                              {product.discountPercent > 0 && <span className="admin-discount">-{product.discountPercent}%</span>}
+                            </div>
+                            {product.originalPrice && <small className="admin-old-price">{formatPrice(product.originalPrice)}</small>}
+                            <small className="payment-method">{product.variants.length} cấu hình</small>
+                          </td>
                           <td>
                             <span className={`stock-num ${getStock(product) === 0 ? 'out' : getStock(product) <= 5 ? 'low' : ''}`}>{getStock(product)}</span>
-                            <button type="button" className="table-link" onClick={() => { setStockTarget(product); setStockDelta(product.stock === 0 ? 10 : 5) }}>Điều chỉnh</button>
+                            <button
+                              type="button"
+                              className="table-link"
+                              onClick={() => {
+                                setStockTarget(product)
+                                setStockDelta(0)
+                                setStockReason('')
+                                setPriceInput(String(product.price))
+                              }}
+                            >
+                              Điều chỉnh
+                            </button>
                           </td>
                           <td>
                             <select
@@ -687,6 +760,16 @@ export function AdminPage() {
               </div>
               <div className="admin-toolbar">
                 <div className="admin-search"><Search size={16} /><input value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} placeholder="Tìm mã đơn, tên, email, SĐT..." /></div>
+                {pendingOrders > 0 && (
+                  <button
+                    type="button"
+                    className={`admin-pending-filter ${pendingOnly ? 'active' : ''}`}
+                    onClick={() => setOrderPendingOnly((value) => !value)}
+                    title="Chỉ hiện các đơn đang chờ xác nhận hoặc cần xử lý"
+                  >
+                    <span className="pending-dot" /> Cần xử lý <strong>{pendingOrders}</strong>
+                  </button>
+                )}
                 <select value={orderFilter} onChange={(e) => setOrderFilter(e.target.value as 'all' | Order['status'])}>
                   <option value="all">Tất cả trạng thái đơn</option>
                   {Object.entries(ORDER_STATUS_LABEL).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
@@ -703,18 +786,26 @@ export function AdminPage() {
                   <table className="admin-table">
                     <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ngày đặt</th><th>Sản phẩm</th><th>Tổng tiền</th><th>Thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
                     <tbody>
-                      {visibleOrders.map((order) => (
-                        <tr key={order.id}>
-                          <td><strong>#{order.code}</strong></td>
-                          <td><div className="customer-cell"><strong>{order.recipientName}</strong><span>{order.phone}</span></div></td>
-                          <td>{formatDate(order.createdAt)}</td>
-                          <td>{order.items.reduce((s, i) => s + i.quantity, 0)} máy</td>
-                          <td><strong>{formatPrice(order.total)}</strong></td>
-                          <td><span className={`payment-pill ${order.paymentStatus.toLowerCase()}`}>{PAYMENT_STATUS_LABEL[order.paymentStatus]}</span><small className="payment-method">{order.paymentMethod}</small></td>
-                          <td><OrderStatusPill status={order.status} /></td>
-                          <td className="right"><button type="button" className="table-link" onClick={() => { setSelectedOrderId(order.id); setCancelReason('') }}>Xử lý</button></td>
-                        </tr>
-                      ))}
+                      {visibleOrders.map((order) => {
+                        const needsAction = needsOrderAction(order)
+                        return (
+                          <tr key={order.id} className={needsAction ? 'order-needs-action' : ''}>
+                            <td>
+                              <div className="order-code-cell">
+                                <strong>#{order.code}</strong>
+                                {needsAction && <span className="order-action-flag">Cần xử lý</span>}
+                              </div>
+                            </td>
+                            <td><div className="customer-cell"><strong>{order.recipientName}</strong><span>{order.phone}</span></div></td>
+                            <td>{formatDate(order.createdAt)}</td>
+                            <td>{order.items.reduce((s, i) => s + i.quantity, 0)} máy</td>
+                            <td><strong>{formatPrice(order.total)}</strong></td>
+                            <td><span className={`payment-pill ${order.paymentStatus.toLowerCase()}`}>{PAYMENT_STATUS_LABEL[order.paymentStatus]}</span><small className="payment-method">{order.paymentMethod}</small></td>
+                            <td><OrderStatusPill status={order.status} /></td>
+                            <td className="right"><button type="button" className="table-link" onClick={() => { setSelectedOrderId(order.id); setCancelReason('') }}>{needsAction ? 'Xử lý ngay' : 'Xử lý'}</button></td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -779,7 +870,7 @@ export function AdminPage() {
                             >
                               <option value="">Chưa phân công</option>
                               {assignableStaff.map((staff) => (
-                                <option key={staff.id} value={staff.id}>{staff.fullName} ({staff.role})</option>
+                                <option key={staff.id} value={staff.id}>{staff.username} ({staff.role}) · {staff.email}</option>
                               ))}
                             </select>
                           )}
@@ -827,71 +918,11 @@ export function AdminPage() {
             </>
           )}
 
-          {tab === 'inventory' && (
-            <>
-              <div className="admin-panel-head page-panel-head">
-                <div><h2><Boxes size={18} /> Quản lý tồn kho</h2><p>{lowStock} sản phẩm có tồn kho ≤ {settings.lowStockThreshold} máy</p></div>
-              </div>
-              <div className="admin-toolbar">
-                <div className="admin-search"><Search size={16} /><input value={inventorySearch} onChange={(e) => setInventorySearch(e.target.value)} placeholder="Tìm sản phẩm..." /></div>
-                <label className="check-line"><input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} /> Chỉ hiện sắp hết / hết hàng</label>
-              </div>
-              <div className="admin-panel">
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead><tr><th>Sản phẩm</th><th>Trạng thái kho</th><th>Tồn kho hiện tại</th><th>Cập nhật gần nhất</th><th></th></tr></thead>
-                    <tbody>
-                      {inventoryList.map((product) => {
-                        const state = stockState(product)
-                        return (
-                          <tr key={product.id}>
-                            <td><div className="table-product"><img src={product.images[0]} alt="" /><div><strong>{product.name}</strong><span>{product.brand} · {product.model}</span></div></div></td>
-                            <td><span className={`stock-badge ${state === 'preorder' ? 'pre' : state}`}>{state === 'in' ? 'Còn hàng' : state === 'low' ? 'Sắp hết' : state === 'preorder' ? 'Đặt trước' : 'Hết hàng'}</span></td>
-                            <td><strong className={getStock(product) === 0 ? 'danger-text' : ''}>{getStock(product)} máy</strong></td>
-                            <td>Phiên hiện tại</td>
-                            <td className="right"><button type="button" className="btn btn-outline btn-sm" onClick={() => setStockTarget(product)}><Pencil size={13} /> Điều chỉnh</button></td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <div className="admin-panel-head page-panel-head movement-head">
-                <div><h2><History size={17} /> Lịch sử biến động kho</h2><p>{stockMovements.length} bản ghi · không thể sửa hoặc xóa</p></div>
-              </div>
-              <div className="admin-toolbar">
-                <div className="admin-search"><Search size={16} /><input value={movementSearch} onChange={(e) => setMovementSearch(e.target.value)} placeholder="Tìm sản phẩm, SKU, lý do..." /></div>
-              </div>
-              <div className="admin-panel">
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead><tr><th>Thời điểm</th><th>Sản phẩm / Variant</th><th>Loại</th><th>Delta</th><th>Trước → Sau</th><th>Lý do</th><th>Người thực hiện</th></tr></thead>
-                    <tbody>
-                      {filteredMovements.map((movement) => (
-                        <tr key={movement.id}>
-                          <td>{formatDateTime(movement.createdAt)}</td>
-                          <td><div className="customer-cell"><strong>{movement.productName}</strong><span>{movement.sku ?? movement.variantName ?? 'Tất cả cấu hình'}</span></div></td>
-                          <td><span className="role-pill">{movement.movementType}</span></td>
-                          <td><strong className={movement.quantityDelta >= 0 ? 'success-text' : 'danger-text'}>{movement.quantityDelta > 0 ? '+' : ''}{movement.quantityDelta}</strong></td>
-                          <td>{movement.quantityBefore} → {movement.quantityAfter}</td>
-                          <td>{movement.reason}</td>
-                          <td>{users.find((u) => u.id === movement.actorUserId)?.fullName ?? 'Hệ thống'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {filteredMovements.length === 0 && <EmptyState icon={<History size={28} />} title="Chưa có biến động kho nào" description="Các thao tác điều chỉnh tồn kho và giữ/hoàn hàng sẽ xuất hiện tại đây." />}
-              </div>
-            </>
-          )}
-
           {tab === 'users' && (
             <>
               <div className="admin-panel-head page-panel-head">
-                <div><h2><Users size={18} /> Người dùng & nhân viên</h2><p>{customers} khách hàng · {users.filter((u) => u.role === 'STAFF').length} nhân viên</p></div>
-                {isAdmin && <button type="button" className="btn btn-primary" onClick={() => { setInviteOpen(true); setInviteResult('') }}><UserCog size={16} /> Mời nhân viên</button>}
+                <div><h2><Users size={18} /> Người dùng & nhân viên</h2><p>{customers} khách hàng · {users.filter((u) => u.role === 'STAFF' && u.status !== 'DELETED' && u.status !== 'PENDING_VERIFICATION').length} nhân viên</p></div>
+                {isAdmin && <button type="button" className="btn btn-primary" onClick={() => { setInviteOpen(true); setInviteTargetId('') }}><UserCog size={16} /> Mời nhân viên</button>}
               </div>
               <div className="admin-toolbar">
                 <div className="admin-user-tabs">
@@ -905,27 +936,23 @@ export function AdminPage() {
                 <div className="admin-panel">
                   <div className="admin-table-wrap">
                     <table className="admin-table">
-                      <thead><tr><th>Email</th><th>Trạng thái</th><th>Ngày tạo</th><th>Hết hạn</th><th>Liên kết mời</th><th></th></tr></thead>
+                      <thead><tr><th>Người nhận</th><th>Trạng thái</th><th>Ngày tạo</th><th>Hết hạn</th><th></th></tr></thead>
                       <tbody>
                         {staffInvitations.map((invitation) => (
                           <tr key={invitation.id}>
-                            <td><strong>{invitation.email}</strong></td>
-                            <td><span className={`role-pill ${invitation.status === 'PENDING' ? 'active' : invitation.status === 'ACCEPTED' ? 'customer' : 'inactive'}`}>{invitation.status}</span></td>
+                            <td><div className="customer-cell"><strong>{invitation.fullName || invitation.email}</strong><span>{invitation.email}</span></div></td>
+                            <td><span className={`role-pill ${invitation.status === 'PENDING' ? 'active' : invitation.status === 'ACCEPTED' ? 'customer' : 'inactive'}`}>{INVITATION_STATUS_LABEL[invitation.status] ?? invitation.status}</span></td>
                             <td>{formatDateTime(invitation.createdAt)}</td>
                             <td>{formatDateTime(invitation.expiresAt)}</td>
-                            <td>{invitation.status === 'PENDING' ? <span className="invite-link">/staff-invite/{invitation.token.slice(0, 10)}…</span> : '—'}</td>
                             <td className="right">
-                              {invitation.status === 'PENDING' && <>
-                                <button type="button" className="table-link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/staff-invite/${invitation.token}`); toast('Đã sao chép liên kết mời.', 'success') }}>Sao chép</button>
-                                <button type="button" className="table-link danger-text" onClick={() => { const r = revokeStaffInvitation(invitation.id); toast(r.message, r.ok ? 'success' : 'error') }}>Thu hồi</button>
-                              </>}
+                              {invitation.status === 'PENDING' && <button type="button" className="table-link danger-text" onClick={() => { const r = revokeStaffInvitation(invitation.id); toast(r.message, r.ok ? 'success' : 'error') }}>Thu hồi</button>}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  {staffInvitations.length === 0 && <EmptyState icon={<UserCog size={28} />} title="Chưa có lời mời nhân viên" action={isAdmin ? <button type="button" className="btn btn-primary" onClick={() => setInviteOpen(true)}>Mời nhân viên đầu tiên</button> : undefined} />}
+                  {staffInvitations.length === 0 && <EmptyState icon={<UserCog size={28} />} title="Chưa có lời mời nhân viên" action={isAdmin ? <button type="button" className="btn btn-primary" onClick={() => { setInviteOpen(true); setInviteTargetId('') }}>Mời nhân viên đầu tiên</button> : undefined} />}
                 </div>
               ) : (
                 <div className="admin-panel">
@@ -935,16 +962,19 @@ export function AdminPage() {
                       <tbody>
                         {filteredUsers.map((item) => (
                           <tr key={item.id}>
-                            <td><div className="customer-cell"><strong>{item.fullName}</strong><span>@{item.username} · {item.id}</span></div></td>
+                            <td><div className="customer-cell"><strong>{item.username}</strong><span>ID: {item.id}</span></div></td>
                             <td>{item.email}</td>
                             <td>{item.phone || '—'}</td>
-                            <td><span className={`role-pill ${item.role.toLowerCase()}`}>{item.role}</span></td>
-                            <td><span className={`role-pill ${item.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{item.status}</span></td>
+                            <td><span className={`role-pill ${item.role.toLowerCase()}`}>{ROLE_LABEL[item.role] ?? item.role}</span></td>
+                            <td><span className={`role-pill ${item.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{ACCOUNT_STATUS_LABEL[item.status] ?? item.status}</span></td>
                             <td>{item.addresses.length}</td>
                             <td>{roleOrders.filter((o) => o.userId === item.id).length}</td>
                             <td>{formatDate(item.createdAt)}</td>
                             {isAdmin && (
                               <td className="right">
+                                {item.role === 'STAFF' && (
+                                  <button type="button" className="table-link danger-text" onClick={() => setStaffRemoveTargetId(item.id)}>Gỡ quyền STAFF</button>
+                                )}
                                 {item.status === 'ACTIVE' ? (
                                   <button type="button" className="table-link danger-text" onClick={() => changeUserStatus(item.id, 'SUSPENDED')}>Khóa</button>
                                 ) : (
@@ -1131,28 +1161,58 @@ export function AdminPage() {
         </main>
       </div>
 
-      <Modal open={inviteOpen} onClose={() => { setInviteOpen(false); setInviteResult('') }} title="Mời nhân viên STAFF" size="sm">
+      <Modal open={inviteOpen} onClose={() => { setInviteOpen(false); setInviteTargetId('') }} title="Mời nhân viên STAFF" size="sm">
         <div className="invite-modal">
-          <p className="muted">ADMIN tạo lời mời có thời hạn 72 giờ. Người nhận tự thiết lập username và mật khẩu, không dùng mật khẩu chung.</p>
-          <label className="field"><span>Email nhân viên *</span><input value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="nhanvien@laphub.vn" /></label>
-          <button type="button" className="btn btn-primary full" onClick={submitInvite}><UserCog size={16} /> Tạo lời mời</button>
-          {inviteResult && (
-            <div className="invite-result">
-              <span>Liên kết onboarding (mô phỏng):</span>
-              <code>{inviteResult}</code>
-              <div>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}${inviteResult}`); toast('Đã sao chép liên kết mời.', 'success') }}><Copy size={13} /> Sao chép</button>
-                <Link to={inviteResult} className="btn btn-ghost btn-sm" onClick={() => setInviteOpen(false)}>Mở liên kết</Link>
-              </div>
-            </div>
+          <p className="muted">Chọn một tài khoản khách hàng đang tồn tại. Lời mời sẽ được gửi vào mục Thông báo của tài khoản đó; khách hàng chỉ cần xác nhận để trở thành STAFF, không tạo tài khoản mới.</p>
+          {invitableCustomers.length ? (
+            <label className="field">
+              <span>Tài khoản khách hàng *</span>
+              <select value={inviteTargetId} onChange={(e) => setInviteTargetId(e.target.value)}>
+                <option value="">Chọn khách hàng cần mời</option>
+                {invitableCustomers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>{customer.fullName} · {customer.email}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="form-alert">Không còn khách hàng phù hợp để mời. Tài khoản phải đang hoạt động và chưa có lời mời chờ xử lý.</div>
           )}
+          <button type="button" className="btn btn-primary full" onClick={submitInvite} disabled={!invitableCustomers.length}><UserCog size={16} /> Gửi lời mời</button>
         </div>
       </Modal>
 
-      <Modal open={Boolean(stockTarget)} onClose={() => setStockTarget(null)} title="Điều chỉnh tồn kho">
+      <Modal open={Boolean(staffRemoveTarget)} onClose={() => setStaffRemoveTargetId(null)} title="Gỡ quyền STAFF" size="sm">
+        {staffRemoveTarget && (
+          <div className="invite-modal">
+            <p>Bạn muốn gỡ quyền STAFF của <strong>{staffRemoveTarget.fullName || staffRemoveTarget.email}</strong>?</p>
+            <p className="muted">Tài khoản <strong>{staffRemoveTarget.email}</strong> sẽ trở về CUSTOMER và mất quyền truy cập trang quản trị. Nếu nhân viên tự xóa tài khoản trong Hồ sơ, tài khoản sẽ bị xóa hẳn.</p>
+            <div className="modal-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setStaffRemoveTargetId(null)}>Hủy</button>
+              <button type="button" className="btn btn-danger" onClick={confirmRemoveStaff}>Gỡ quyền STAFF</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={Boolean(stockTarget)} onClose={() => setStockTarget(null)} title="Điều chỉnh sản phẩm">
         {stockTarget && (
           <div className="stock-modal">
             <div className="stock-product"><img src={stockTarget.images[0]} alt="" /><div><strong>{stockTarget.name}</strong><span>Tồn kho hiện tại: {stockTarget.stock} máy</span></div></div>
+            {isAdmin && (
+              <div className="price-adjust-box">
+                <div className="price-adjust-current">
+                  <span>Giá niêm yết</span>
+                  <strong>{formatPrice(adjustListPrice)}</strong>
+                  {stockTarget.discountPercent > 0 && <span className="admin-discount">Đang giảm {stockTarget.discountPercent}%</span>}
+                </div>
+                <label className="field"><span>Giá bán mới *</span><input type="number" value={priceInput} onChange={(e) => setPriceInput(e.target.value)} min="1" /></label>
+                <div className="price-adjust-preview">
+                  <span>Giá bán: <strong>{formatPrice(adjustPriceValue)}</strong></span>
+                  {adjustDiscount > 0 ? <em className="discount-pill">Giảm {adjustDiscount}% so với giá niêm yết</em> : <em>Không giảm giá</em>}
+                </div>
+                <p className="muted">Sản phẩm có giá giảm sẽ tự động xuất hiện trong mục Khuyến mãi.</p>
+              </div>
+            )}
             <label className="field"><span>Số lượng điều chỉnh</span><input type="number" value={stockDelta} onChange={(e) => setStockDelta(Number(e.target.value))} /></label>
             <div className="stock-quick">
               {[-10, -5, -1, 1, 5, 10, 20].map((value) => <button key={value} type="button" className={stockDelta === value ? 'active' : ''} onClick={() => setStockDelta(value)}>{value > 0 ? `+${value}` : value}</button>)}
@@ -1201,7 +1261,7 @@ export function AdminPage() {
             <div className="admin-order-items">
               {selectedOrder.items.map((item) => (
                 <div key={item.variantId} className="admin-order-item">
-                  <img src={item.productImage} alt="" />
+                  <SafeProductImage src={item.productImage} alt="" />
                   <div><strong>{item.productName}</strong><span>{item.ramGB}GB · {storageLabel(item.storageGB)} · {item.variantName} · SKU {item.sku ?? '—'}</span></div>
                   <span>x{item.quantity}</span>
                   <strong>{formatPrice(item.subtotal)}</strong>
@@ -1210,7 +1270,7 @@ export function AdminPage() {
             </div>
             <div className="admin-order-info">
               <span><strong>Địa chỉ:</strong> {selectedOrder.address}</span>
-              <span><strong>Vận chuyển:</strong> {selectedOrder.shippingMethod === 'STANDARD' ? 'Tiêu chuẩn' : 'Hỏa tốc'} · {selectedOrder.shipment?.carrier ?? 'LapHub Express'} · {selectedOrder.shipment?.status ?? 'PENDING'}</span>
+              <span><strong>Vận chuyển:</strong> {selectedOrder.shippingMethod === 'STANDARD' ? 'Tiêu chuẩn' : 'Hỏa tốc'} · {selectedOrder.shipment?.carrier ?? 'LapHub Express'} · {selectedOrder.shipment ? SHIPMENT_STATUS_LABEL[selectedOrder.shipment.status] ?? selectedOrder.shipment.status : 'Chờ xử lý'}</span>
               {selectedOrder.note && <span><strong>Ghi chú:</strong> {selectedOrder.note}</span>}
               <span className="admin-order-total"><strong>Tổng:</strong> {formatPrice(selectedOrder.total)}</span>
             </div>
@@ -1220,32 +1280,37 @@ export function AdminPage() {
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => advanceOrder(selectedOrder)}>Chuyển sang: {ORDER_STATUS_LABEL[nextStatus(selectedOrder.status)!]}</button>
               )}
               {isAdmin && selectedOrder.shipment && (
-                <select
-                  className="shipment-select"
-                  value={selectedOrder.shipment.assignedStaffId ?? ''}
-                  onChange={(e) => {
-                    const result = assignOrderStaff(selectedOrder.id, e.target.value || null)
-                    toast(result.message, result.ok ? 'success' : 'error')
-                  }}
-                  aria-label="Phân công nhân viên phụ trách"
-                >
-                  <option value="">Chưa phân công</option>
-                  {assignableStaff.map((staff) => (
-                    <option key={staff.id} value={staff.id}>{staff.fullName} ({staff.role})</option>
-                  ))}
-                </select>
+                <label className="admin-select-field">
+                  <span>Phân công STAFF</span>
+                  <select
+                    className="shipment-select"
+                    value={selectedOrder.shipment.assignedStaffId ?? ''}
+                    onChange={(e) => {
+                      const result = assignOrderStaff(selectedOrder.id, e.target.value || null)
+                      toast(result.message, result.ok ? 'success' : 'error')
+                    }}
+                  >
+                    <option value="">Chưa phân công</option>
+                    {assignableStaff.map((staff) => (
+                      <option key={staff.id} value={staff.id}>{staff.username} ({staff.role}) · {staff.email}</option>
+                    ))}
+                  </select>
+                </label>
               )}
               {selectedOrder.shipment && (
-                <select
-                  className="shipment-select"
-                  value={selectedOrder.shipment.status}
-                  onChange={(e) => {
-                    const result = updateShipmentStatus(selectedOrder.id, e.target.value as import('../types').ShipmentStatus, 'Cập nhật từ Admin', user.id)
-                    toast(result.message, result.ok ? 'success' : 'error')
-                  }}
-                >
-                  {['PENDING', 'READY_FOR_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_FAILED', 'RETURNING', 'RETURNED'].map((status) => <option key={status} value={status}>{status}</option>)}
-                </select>
+                <label className="admin-select-field">
+                  <span>Trạng thái vận chuyển</span>
+                  <select
+                    className="shipment-select"
+                    value={selectedOrder.shipment.status}
+                    onChange={(e) => {
+                      const result = updateShipmentStatus(selectedOrder.id, e.target.value as import('../types').ShipmentStatus, 'Cập nhật từ Admin', user.id)
+                      toast(result.message, result.ok ? 'success' : 'error')
+                    }}
+                  >
+                    {Object.entries(SHIPMENT_STATUS_LABEL).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+                  </select>
+                </label>
               )}
               {selectedOrder.paymentMethod === 'COD' && selectedOrder.status === 'COMPLETED' && selectedOrder.paymentStatus === 'UNPAID' && (
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => { const result = confirmCodPayment(selectedOrder.id); toast(result.message, result.ok ? 'success' : 'error') }}><Wallet size={14} /> Xác nhận thu tiền</button>

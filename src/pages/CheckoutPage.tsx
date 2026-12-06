@@ -8,7 +8,7 @@ import { CompactHeader } from '../components/Header'
 import { EmptyState } from '../components/EmptyState'
 import { ToastHost } from '../components/ToastHost'
 import { EXPRESS_CITIES } from '../data/geo'
-import { formatPrice, isEmailValid, isPhoneValid, storageLabel } from '../lib/format'
+import { formatAddress, formatPrice, isEmailValid, isPhoneValid, storageLabel } from '../lib/format'
 import { usePageTitle } from '../lib/hooks'
 import { getStoredCheckout, setStoredCheckout, toCartItem } from '../store/data'
 import { useApp } from '../store/AppContext'
@@ -266,7 +266,7 @@ export function CheckoutPage() {
                         <span className="radio-dot" />
                         <span>
                           <strong>{address.recipientName} <em>{address.phoneNumber}</em></strong>
-                          <small>{address.streetAddress}, {address.ward}, {address.district}, {address.province}</small>
+                          <small>{formatAddress(address)}</small>
                         </span>
                         {address.isDefault && <span className="default-tag">Mặc định</span>}
                       </button>

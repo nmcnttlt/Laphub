@@ -128,7 +128,6 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
     if (pass === false) definitelyBelow = true
   }
 
-  // GPU
   if (gpuMin == null) {
     missing.push('GPU')
     addCheck('Card đồ họa (GPU)', requirementSummary(min.gpu), hw.gpu, null)
@@ -139,7 +138,6 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
     addCheck('Card đồ họa (GPU)', requirementSummary(min.gpu), hw.gpu, gpuActual >= gpuMin)
   }
 
-  // CPU
   if (cpuMin == null) {
     missing.push('CPU')
     addCheck('Bộ xử lý (CPU)', requirementSummary(min.cpu), hw.cpu, null)
@@ -150,7 +148,6 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
     addCheck('Bộ xử lý (CPU)', requirementSummary(min.cpu), hw.cpu, cpuActual >= cpuMin)
   }
 
-  // RAM
   if (min.ramGB == null) {
     missing.push('RAM')
     addCheck('Bộ nhớ RAM', 'Không công bố', `${hw.ramGB}GB`, null)
@@ -158,7 +155,6 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
     addCheck('Bộ nhớ RAM', `Tối thiểu ${min.ramGB}GB`, `${hw.ramGB}GB`, hw.ramGB >= min.ramGB)
   }
 
-  // Storage
   if (min.storageGB == null) {
     missing.push('Lưu trữ')
     addCheck('Lưu trữ', 'Không công bố', storageLabel(hw.storageGB), null)
@@ -207,7 +203,6 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
     }
   }
 
-  // Recommended comparison
   let allRecommendedPass = true
   let recommendedKnown = false
   if (rec) {

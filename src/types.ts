@@ -186,7 +186,6 @@ export interface ProductMultiGameResult {
   bestAggregateStatus: CompatStatus
 }
 
-
 export type CompatStatus = 'MEETS_RECOMMENDED' | 'MEETS_MINIMUM' | 'BELOW_MINIMUM' | 'INSUFFICIENT_DATA'
 
 export interface CompatCheck {
@@ -241,7 +240,7 @@ export interface Address {
 
 export type Role = 'CUSTOMER' | 'STAFF' | 'ADMIN'
 export type AccountStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'DISABLED' | 'DELETED'
-export type ThemeMode = 'light' | 'dark' | 'system'
+export type ThemeMode = 'light' | 'dark'
 
 export interface User {
   id: string
@@ -253,6 +252,7 @@ export interface User {
   fullName: string
   addresses: Address[]
   createdAt: string
+  updatedAt?: string
   status: AccountStatus
   emailVerifiedAt?: string | null
   lastLoginAt?: string | null
@@ -266,11 +266,14 @@ export interface AuthSession {
 
 export interface StaffInvitation {
   id: string
+  userId: string
   email: string
+  fullName: string
   token: string
   status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED'
   createdById: string
   createdAt: string
+  updatedAt?: string
   expiresAt: string
 }
 
@@ -347,6 +350,7 @@ export interface Order {
   reviewedItemIds?: string[]
   stockRestored?: boolean
   paymentSimulated?: boolean
+  paymentToken?: string | null
   paymentFailureReason?: 'EXPIRED' | 'SIMULATED_FAILED' | 'CANCELLED'
   codCollectedBy?: string | null
   codCollectedAt?: string | null
@@ -360,8 +364,9 @@ export interface NotificationItem {
   type: 'promotion' | 'system' | 'order' | 'price'
   read: boolean
   createdAt: string
+  updatedAt?: string
   href?: string
-  /** null/undefined = broadcast; otherwise only this user sees it. */
+
   userId?: string | null
   audience?: 'all' | 'customer' | 'staff'
 }
@@ -395,6 +400,8 @@ export interface ChatConversation {
   lastMessagePreview: string
   unreadForCustomer: number
   unreadForStaff: number
+  customerReadAt?: string | null
+  staffReadAt?: string | null
 }
 
 export interface ToastItem {

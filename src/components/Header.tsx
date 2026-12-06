@@ -9,7 +9,6 @@ import {
   LogOut,
   Mail,
   Menu,
-  Monitor,
   Moon,
   Package,
   Search,
@@ -26,7 +25,6 @@ import { activeCategoryGroups, formatPrice, initials, ORDER_STATUS_LABEL } from 
 import { filtersFromParams } from '../lib/filters'
 import { countActiveFilters, searchProducts } from '../lib/search'
 import { useApp } from '../store/AppContext'
-import type { ThemeMode } from '../types'
 import { useClickOutside } from '../lib/hooks'
 import { Logo } from './Logo'
 
@@ -36,7 +34,6 @@ const NOTIFICATION_ICON = {
   order: Package,
   price: Tag,
 }
-
 
 export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: () => void; filterOpen?: boolean }) {
   const {
@@ -91,7 +88,21 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
     return countActiveFilters(filtersFromParams(new URLSearchParams(location.search)))
   }, [location.pathname, location.search])
 
-  const isCategoryActive = (value: string) => params.getAll('category').includes(value)
+  const currentProductCategory = useMemo(() => {
+    const match = location.pathname.match(/^\/products\/([^/]+)$/)
+    if (!match) return null
+    const slug = decodeURIComponent(match[1])
+    return products.find((product) => product.slug === slug)?.category ?? null
+  }, [location.pathname, products])
+
+  const activeCategories = useMemo(() => {
+    const fromUrl = new URLSearchParams(location.search).getAll('category').flatMap((value) => value.split(',')).filter(Boolean)
+    if (fromUrl.length) return new Set(fromUrl)
+    return new Set(currentProductCategory ? [currentProductCategory] : [])
+  }, [currentProductCategory, location.search])
+
+  const isCategoryActive = (value: string) => value.split(',').some((category) => activeCategories.has(category))
+  const isPromoActive = location.pathname === '/products' && params.get('promo') === '1'
 
   const closeSearch = () => {
     setSuggestOpen(false)
@@ -116,12 +127,6 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
     setDebouncedQuery('')
     inputRef.current?.focus()
   }
-
-  const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
-    { value: 'light', label: 'Sáng', icon: Sun },
-    { value: 'dark', label: 'Tối', icon: Moon },
-    { value: 'system', label: 'Hệ thống', icon: Monitor },
-  ]
 
   const searchDropdown = (
     <div className="search-suggest" role="listbox">
@@ -168,7 +173,16 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
           <Logo />
           <span className="brand-tagline">Your Laptop. Your Choice.</span>
           <div className="brand-utility">
-            <a href={`tel:${settings.hotline.replace(/\s/g, '')}`}><span>Hotline</span> {settings.hotline}</a>
+            <a href={`tel:${settings.hotline.replace(/\s/g, '')}`} className="brand-hotline"><span>Hotline</span> {settings.hotline}</a>
+            <span className="dot-divider header-theme-divider" />
+            <div className="header-theme-switch" role="group" aria-label="Giao diện sáng tối">
+              <button type="button" className={theme === 'light' ? 'active' : ''} onClick={() => setTheme('light')} title="Giao diện sáng" aria-label="Giao diện sáng">
+                <Sun size={14} />
+              </button>
+              <button type="button" className={theme === 'dark' ? 'active' : ''} onClick={() => setTheme('dark')} title="Giao diện tối" aria-label="Giao diện tối">
+                <Moon size={14} />
+              </button>
+            </div>
             {(isAdmin || isStaff) && (
               <>
                 <span className="dot-divider" />
@@ -279,8 +293,8 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
             <div className="action-wrap account-wrap" ref={accountRef}>
               {user ? (
                 <button type="button" className={`account-btn ${accountOpen ? 'active' : ''}`} onClick={() => setAccountOpen((v) => !v)}>
-                  <span className="avatar">{initials(user.fullName)}</span>
-                  <span className="account-name">{user.fullName.split(' ').slice(-1)[0]}</span>
+                  <span className="avatar">{initials(user.username)}</span>
+                  <span className="account-name">{user.username}</span>
                   <ChevronDown size={14} />
                 </button>
               ) : (
@@ -292,26 +306,16 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
               {user && accountOpen && (
                 <div className="dropdown account-dropdown">
                   <div className="account-head">
-                    <span className="avatar lg">{initials(user.fullName)}</span>
+                    <span className="avatar lg">{initials(user.username)}</span>
                     <div>
-                      <strong>{user.fullName}</strong>
-                      <small>@{user.username} · {user.email}</small>
+                      <strong>{user.username}</strong>
+                      <small>{user.email}</small>
                     </div>
                   </div>
                   <Link to="/profile?tab=info" onClick={() => setAccountOpen(false)}><User size={15} /> Hồ sơ cá nhân</Link>
                   <Link to="/profile?tab=orders" onClick={() => setAccountOpen(false)}><Package size={15} /> Đơn hàng của tôi</Link>
                   <Link to="/profile?tab=security" onClick={() => setAccountOpen(false)}><Mail size={15} /> Bảo mật tài khoản</Link>
                   {(isAdmin || isStaff) && <Link to="/admin" onClick={() => setAccountOpen(false)}><Sparkles size={15} /> Trang quản trị</Link>}
-                  <div className="dropdown-theme">
-                    <span>Giao diện</span>
-                    <div className="theme-switch">
-                      {themeOptions.map((opt) => (
-                        <button key={opt.value} type="button" className={theme === opt.value ? 'active' : ''} onClick={() => setTheme(opt.value)} title={opt.label} aria-label={`Giao diện ${opt.label}`}>
-                          <opt.icon size={14} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                   <button type="button" className="dropdown-logout" onClick={() => { logout(); setAccountOpen(false); navigate('/'); toast('Đã đăng xuất khỏi tài khoản.', 'info') }}>
                     <LogOut size={15} /> Đăng xuất
                   </button>
@@ -358,6 +362,9 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
 
       <nav className="header-cats" aria-label="Danh mục sản phẩm">
         <div className="container header-cats-inner">
+          <Link to="/products?promo=1" className={`cat-link promo ${isPromoActive ? 'active' : ''}`}>
+            Khuyến mãi
+          </Link>
           {visibleCategoryGroups.map((cat) => (
             <Link
               key={cat.value}
@@ -367,7 +374,7 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
               {cat.short}
             </Link>
           ))}
-          <Link to="/products" className={`cat-link all ${!params.get('category') && location.pathname === '/products' ? 'active' : ''}`}>
+          <Link to="/products" className={`cat-link all ${!params.get('category') && !isPromoActive && location.pathname === '/products' ? 'active' : ''}`}>
             Tất cả laptop
           </Link>
         </div>

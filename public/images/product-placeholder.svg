@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="Ảnh sản phẩm đang được cập nhật">
+  <rect width="240" height="160" fill="#f4f6fb"/>
+  <rect x="52" y="38" width="136" height="82" rx="8" fill="#ffffff" stroke="#c9d2e3" stroke-width="3"/>
+  <rect x="64" y="50" width="112" height="58" rx="4" fill="#e9eef8"/>
+  <rect x="36" y="120" width="168" height="10" rx="5" fill="#c9d2e3"/>
+  <path d="M96 78h48M120 66v24" stroke="#8fa1c0" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -27,8 +27,9 @@ import { EmptyState } from '../components/EmptyState'
 import { Modal } from '../components/Modal'
 import { Pagination } from '../components/Pagination'
 import { OrderStatusPill } from '../components/Header'
+import { SafeProductImage } from '../components/SafeProductImage'
 import { Stars } from '../components/Stars'
-import { formatDate, formatDateTime, formatPrice, initials, isPhoneValid, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, storageLabel } from '../lib/format'
+import { formatAddress, formatDate, formatDateTime, formatPrice, initials, isPhoneValid, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SHIPMENT_STATUS_LABEL, storageLabel } from '../lib/format'
 import { usePageTitle } from '../lib/hooks'
 import { useApp } from '../store/AppContext'
 import type { Address, Order, OrderItem } from '../types'
@@ -50,7 +51,14 @@ const ORDER_FILTERS: { id: OrderFilter; label: string; statuses?: Order['status'
   { id: 'cancelled', label: 'Đã hủy', statuses: ['CANCELLED'] },
 ]
 
-const NAME_RE = /^[\p{L}\s.'-]{2,50}$/u
+function canContinuePayment(order: Order) {
+  return order.paymentMethod === 'QR' && order.status === 'PENDING_PAYMENT' && order.paymentStatus === 'PENDING'
+}
+
+function paymentHref(order: Order) {
+  return `/checkout/success/${order.code}${order.guestToken ? `?token=${order.guestToken}` : ''}`
+}
+
 const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
 
 function emptyAddress(userName = '', phone = ''): AddressInput {
@@ -69,7 +77,7 @@ function validateAddress(value: AddressInput) {
 }
 
 export function ProfilePage() {
-  const { user, myOrders, orders, allProducts, updateProfile, changePassword, startEmailChange, confirmEmailChange, addAddress, updateAddress, deleteAddress, setDefaultAddress, logout, cancelOrder, addReview, addToCart, getVariantStock, toast } = useApp()
+  const { user, myOrders, orders, allProducts, updateProfile, changePassword, startEmailChange, confirmEmailChange, requestAccountDeletionOtp, deleteAccount, addAddress, updateAddress, deleteAddress, setDefaultAddress, logout, cancelOrder, addReview, addToCart, getVariantStock, toast } = useApp()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -84,6 +92,9 @@ export function ProfilePage() {
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<Address | null>(null)
+  const [deleteAccountStep, setDeleteAccountStep] = useState<'confirm' | 'otp' | null>(null)
+  const [deleteAccountOtp, setDeleteAccountOtp] = useState('')
+  const [deleteAccountError, setDeleteAccountError] = useState('')
   const [addressEditing, setAddressEditing] = useState<'new' | Address | null>(null)
   const [addressForm, setAddressForm] = useState<AddressInput>(emptyAddress())
   const [addressDefault, setAddressDefault] = useState(true)
@@ -113,21 +124,20 @@ export function ProfilePage() {
   }, [myOrders, orderFilter, orderSearch])
   const visibleOrders = filteredOrders.slice((Math.min(orderPage, Math.max(1, Math.ceil(filteredOrders.length / 5))) - 1) * 5, Math.min(orderPage, Math.max(1, Math.ceil(filteredOrders.length / 5))) * 5)
 
-  // Info form
-  const [fullName, setFullName] = useState(user?.fullName ?? '')
+  const [username, setUsername] = useState(user?.username ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [infoErrors, setInfoErrors] = useState<Record<string, string>>({})
   const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' })
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({})
   const [showCurrent, setShowCurrent] = useState(false)
   const [showNext, setShowNext] = useState(false)
-  const [emailChange, setEmailChange] = useState<{ newEmail: string; oldOtp: string; newOtp: string } | null>(null)
+  const [emailChange, setEmailChange] = useState<{ newEmail: string } | null>(null)
   const [emailForm, setEmailForm] = useState({ newEmail: '', oldOtp: '', newOtp: '' })
   const [emailError, setEmailError] = useState('')
 
   useEffect(() => {
     if (!user) return
-    setFullName(user.fullName)
+    setUsername(user.username)
     setPhone(user.phone)
   }, [user])
 
@@ -164,12 +174,15 @@ export function ProfilePage() {
 
   const saveInfo = () => {
     const errors: Record<string, string> = {}
-    if (!NAME_RE.test(fullName.trim())) errors.fullName = 'Họ tên từ 2 – 50 ký tự, không chứa số hoặc ký tự đặc biệt.'
     if (!isPhoneValid(phone)) errors.phone = 'Số điện thoại chưa đúng định dạng Việt Nam.'
     setInfoErrors(errors)
     if (Object.keys(errors).length) return
-    const result = updateProfile(fullName, phone)
-    toast(result.message, result.ok ? 'success' : 'error')
+    const result = updateProfile(username, phone)
+    if (!result.ok) {
+      setInfoErrors({ [result.field ?? 'phone']: result.message })
+      return
+    }
+    toast(result.message, 'success')
   }
 
   const savePassword = () => {
@@ -187,14 +200,14 @@ export function ProfilePage() {
     }
   }
 
-  const beginEmailChange = () => {
+  const beginEmailChange = async () => {
     setEmailError('')
-    const result = startEmailChange(emailForm.newEmail)
-    if (!result.ok || !result.oldOtp || !result.newOtp) {
+    const result = await startEmailChange(emailForm.newEmail)
+    if (!result.ok) {
       setEmailError(result.message)
       return
     }
-    setEmailChange({ newEmail: emailForm.newEmail.trim().toLowerCase(), oldOtp: result.oldOtp, newOtp: result.newOtp })
+    setEmailChange({ newEmail: emailForm.newEmail.trim().toLowerCase() })
     toast(result.message, 'success')
   }
 
@@ -212,6 +225,45 @@ export function ProfilePage() {
     } else {
       setEmailError(result.message)
     }
+  }
+
+  const beginDeleteAccount = () => {
+    setDeleteAccountStep('confirm')
+    setDeleteAccountOtp('')
+    setDeleteAccountError('')
+  }
+
+  const sendDeleteAccountOtp = async () => {
+    const result = await requestAccountDeletionOtp()
+    if (!result.ok) {
+      toast(result.message, 'error')
+      return
+    }
+    setDeleteAccountOtp('')
+    setDeleteAccountError('')
+    setDeleteAccountStep('otp')
+    toast(result.message, 'success')
+  }
+
+  const confirmDeleteAccount = () => {
+    if (deleteAccountOtp.length !== 6) {
+      setDeleteAccountError('Vui lòng nhập mã OTP gồm 6 chữ số.')
+      return
+    }
+    const result = deleteAccount(deleteAccountOtp)
+    if (!result.ok) {
+      setDeleteAccountError(result.message)
+      return
+    }
+    setDeleteAccountStep(null)
+    toast(result.message, 'success')
+    navigate('/')
+  }
+
+  const cancelDeleteAccount = () => {
+    setDeleteAccountStep(null)
+    setDeleteAccountOtp('')
+    setDeleteAccountError('')
   }
 
   const submitCancel = () => {
@@ -311,7 +363,7 @@ export function ProfilePage() {
           {reviewTarget && (
             <div className="review-modal">
               <div className="review-product">
-                <img src={reviewTarget.item.productImage} alt="" />
+                <SafeProductImage src={reviewTarget.item.productImage} alt="" />
                 <div>
                   <strong>{reviewTarget.item.productName}</strong>
                   <span>{reviewTarget.item.ramGB}GB RAM · {storageLabel(reviewTarget.item.storageGB)} SSD · {reviewTarget.item.variantName}</span>
@@ -348,8 +400,8 @@ export function ProfilePage() {
       <div className="container profile-layout">
         <aside className="profile-side">
           <div className="profile-user">
-            <span className="avatar xl">{initials(user.fullName)}</span>
-            <strong>{user.fullName}</strong>
+            <span className="avatar xl">{initials(user.username)}</span>
+            <strong>{user.username}</strong>
             <span>{user.email}</span>
             {user.role === 'ADMIN' && <em className="admin-tag">Quản trị viên</em>}
           </div>
@@ -378,10 +430,10 @@ export function ProfilePage() {
                 <div><span className="eyebrow"><UserRound size={13} /> Hồ sơ</span><h2>Thông tin cá nhân</h2><p>Quản lý thông tin hồ sơ để bảo mật tài khoản.</p></div>
               </div>
               <div className="profile-card">
-                <label className={`field ${infoErrors.fullName ? 'has-error' : ''}`}>
-                  <span>Họ và tên *</span>
-                  <input value={fullName} onChange={(e) => setFullName(e.target.value)} />
-                  {infoErrors.fullName && <em>{infoErrors.fullName}</em>}
+                <label className={`field ${infoErrors.username ? 'has-error' : ''}`}>
+                  <span>Username *</span>
+                  <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="violet01" autoComplete="username" />
+                  {infoErrors.username ? <em>{infoErrors.username}</em> : <em className="hint">Username là tên hiển thị của tài khoản, có thể trùng với tài khoản khác.</em>}
                 </label>
                 <label className="field">
                   <span>Email đăng nhập</span>
@@ -394,6 +446,13 @@ export function ProfilePage() {
                   {infoErrors.phone ? <em>{infoErrors.phone}</em> : <em className="hint">Hỗ trợ đầu số 0 hoặc +84.</em>}
                 </label>
                 <button type="button" className="btn btn-primary" onClick={saveInfo}>Lưu thay đổi</button>
+              </div>
+              <div className="profile-card account-danger-zone">
+                <div>
+                  <h3>Xóa tài khoản</h3>
+                  <p>Xóa vĩnh viễn tài khoản, giỏ hàng, hội thoại và dữ liệu cá nhân liên quan. Thao tác này không thể hoàn tác.</p>
+                </div>
+                <button type="button" className="btn btn-danger" onClick={beginDeleteAccount}><Trash2 size={15} /> Xóa tài khoản</button>
               </div>
             </>
           )}
@@ -418,7 +477,7 @@ export function ProfilePage() {
                         </div>
                         <span className="address-icon"><MapPin size={18} /></span>
                       </div>
-                      <p>{address.streetAddress}, {address.ward}, {address.district}, {address.province}</p>
+                      <p>{formatAddress(address)}</p>
                       <div className="address-actions">
                         {!address.isDefault && <button type="button" onClick={() => setDefaultAddress(address.id)}>Đặt làm mặc định</button>}
                         <button type="button" onClick={() => openAddress(address)}><Pencil size={13} /> Chỉnh sửa</button>
@@ -511,11 +570,10 @@ export function ProfilePage() {
                       <span>Email mới *</span>
                       <div className="input-icon"><Mail size={16} /><input value={emailForm.newEmail} onChange={(e) => setEmailForm((p) => ({ ...p, newEmail: e.target.value }))} placeholder="emailmoi@gmail.com" /></div>
                     </label>
-                    <button type="button" className="btn btn-outline" onClick={beginEmailChange}><Mail size={15} /> Gửi OTP xác minh hai email</button>
+                    <button type="button" className="btn btn-outline" onClick={beginEmailChange}><Mail size={15} /> Gửi mã xác minh hai email</button>
                   </>
                 ) : (
                   <>
-                    <div className="demo-otp">Mã mô phỏng — email cũ: <strong>{emailChange.oldOtp}</strong> · email mới: <strong>{emailChange.newOtp}</strong></div>
                     <div className="form-row two">
                       <label className="field">
                         <span>OTP email cũ *</span>
@@ -559,7 +617,7 @@ export function ProfilePage() {
         {reviewTarget && (
           <div className="review-modal">
             <div className="review-product">
-              <img src={reviewTarget.item.productImage} alt="" />
+              <SafeProductImage src={reviewTarget.item.productImage} alt="" />
               <div>
                 <strong>{reviewTarget.item.productName}</strong>
                 <span>{reviewTarget.item.ramGB}GB RAM · {storageLabel(reviewTarget.item.storageGB)} SSD · {reviewTarget.item.variantName}</span>
@@ -593,6 +651,40 @@ export function ProfilePage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal open={deleteAccountStep === 'confirm'} onClose={cancelDeleteAccount} title="Xóa tài khoản" size="sm">
+        <div className="confirm-remove account-delete-modal">
+          <p>Bạn có chắc muốn xóa tài khoản <strong>{user.email}</strong>?</p>
+          <p className="muted">Tài khoản, giỏ hàng, đánh giá, thông báo và hội thoại chat liên quan sẽ bị xóa. Đơn hàng đã phát sinh được giữ lại để đối soát. Thao tác này không thể hoàn tác.</p>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={cancelDeleteAccount}>Hủy</button>
+            <button type="button" className="btn btn-danger" onClick={sendDeleteAccountOtp}><Trash2 size={15} /> Xác nhận xóa</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={deleteAccountStep === 'otp'} onClose={cancelDeleteAccount} title="Nhập OTP xác nhận xóa tài khoản" size="sm">
+        <div className="account-delete-modal">
+          <p>Mã xác minh 6 số đã được gửi tới <strong>{user.email}</strong>. Nhập mã để xác nhận xóa vĩnh viễn tài khoản.</p>
+          {deleteAccountError && <div className="form-alert">{deleteAccountError}</div>}
+          <label className="field">
+            <span>Mã OTP *</span>
+            <input
+              className="otp-input"
+              value={deleteAccountOtp}
+              onChange={(e) => setDeleteAccountOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="_ _ _ _ _ _"
+              inputMode="numeric"
+              maxLength={6}
+              autoFocus
+            />
+          </label>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={cancelDeleteAccount}>Hủy</button>
+            <button type="button" className="btn btn-danger" onClick={confirmDeleteAccount}><Trash2 size={15} /> Xóa tài khoản</button>
+          </div>
+        </div>
       </Modal>
 
       <Modal open={Boolean(addressEditing)} onClose={() => setAddressEditing(null)} title={addressEditing === 'new' ? 'Thêm địa chỉ giao hàng mới' : 'Chỉnh sửa địa chỉ giao hàng'}>
@@ -637,7 +729,7 @@ function OrderCard({
       <div className="order-card-items">
         {order.items.map((item) => (
           <div key={item.variantId} className="order-item">
-            <img src={item.productImage} alt="" />
+            <SafeProductImage src={item.productImage} alt="" />
             <div className="order-item-info">
               <Link to={`/products/${item.slug}?variant=${item.variantId}`}>{item.productName}</Link>
               <span>{item.ramGB}GB RAM · {storageLabel(item.storageGB)} SSD · Model: {item.model} · SKU: {item.sku ?? '—'}</span>
@@ -659,9 +751,10 @@ function OrderCard({
           <small>{PAYMENT_STATUS_LABEL[order.paymentStatus]}</small>
         </div>
         <div className="order-actions">
+          {canContinuePayment(order) && <Link to={paymentHref(order)} className="btn btn-primary btn-sm">Tiếp tục thanh toán</Link>}
           {order.status === 'CANCELLED' && <button type="button" className="btn btn-outline btn-sm" onClick={onBuyAgain}><RotateCcw size={14} /> Mua lại</button>}
           {canCancel && <button type="button" className="btn btn-ghost btn-sm danger-text" onClick={onCancel}>Hủy đơn hàng</button>}
-          <Link to={`/profile/orders/${order.id}${order.guestToken ? `?token=${order.guestToken}` : ''}`} className="btn btn-primary btn-sm">Xem chi tiết</Link>
+          <Link to={`/profile/orders/${order.id}${order.guestToken ? `?token=${order.guestToken}` : ''}`} className="btn btn-outline btn-sm">Xem chi tiết</Link>
         </div>
       </div>
     </article>
@@ -737,7 +830,7 @@ function OrderDetailView({
             <h2>Sản phẩm trong đơn</h2>
             {order.items.map((item) => (
               <div key={item.variantId} className="order-detail-item">
-                <img src={item.productImage} alt="" />
+                <SafeProductImage src={item.productImage} alt="" />
                 <div>
                   <Link to={`/products/${item.slug}?variant=${item.variantId}`}>{item.productName}</Link>
                   <span>{item.brand} · Model: {item.model}</span>
@@ -759,7 +852,7 @@ function OrderDetailView({
               <div><span>Số điện thoại</span><strong>{order.phone}</strong></div>
               <div><span>Email</span><strong>{order.email}</strong></div>
               <div><span>Phương thức vận chuyển</span><strong>{order.shippingMethod === 'STANDARD' ? 'Giao tiêu chuẩn (2 – 3 ngày)' : 'Giao hỏa tốc (2 – 4 giờ)'}</strong></div>
-              <div><span>Vận đơn</span><strong>{order.shipment ? `${order.shipment.carrier} · ${order.shipment.trackingCode} · ${order.shipment.status}` : 'Chưa tạo vận đơn'}</strong></div>
+              <div><span>Vận đơn</span><strong>{order.shipment ? `${order.shipment.carrier} · ${order.shipment.trackingCode} · ${SHIPMENT_STATUS_LABEL[order.shipment.status] ?? order.shipment.status}` : 'Chưa tạo vận đơn'}</strong></div>
               <div className="span-2"><span>Địa chỉ</span><strong>{order.address}</strong></div>
               {order.note && <div className="span-2"><span>Ghi chú</span><strong>{order.note}</strong></div>}
             </div>
@@ -775,6 +868,7 @@ function OrderDetailView({
             <div className="summary-total"><span>Tổng cộng</span><strong>{formatPrice(order.total)}</strong></div>
             <div className="payment-status-row"><span>Trạng thái thanh toán</span><strong>{PAYMENT_STATUS_LABEL[order.paymentStatus]}</strong></div>
             <div className="summary-divider" />
+            {canContinuePayment(order) && <Link to={paymentHref(order)} className="btn btn-primary full">Tiếp tục thanh toán</Link>}
             {canCancel && <button type="button" className="btn btn-ghost danger-text full" onClick={onCancel}>Hủy đơn hàng</button>}
             {order.status === 'CANCELLED' && <button type="button" className="btn btn-primary full" onClick={onBuyAgain}><RotateCcw size={15} /> Mua lại</button>}
             <Link to="/products" className="btn btn-outline full">Tiếp tục mua sắm</Link>

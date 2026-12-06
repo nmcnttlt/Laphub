@@ -134,7 +134,6 @@ function parseSpecText(text) {
     if (label) {
       const canonical = LABEL_LOOKUP.get(normLabel(label))
       if (canonical) {
-        // collect continuation lines until the next known label
         let j = i + 1
         const parts = value ? [value.trim()] : []
         while (j < lines.length && j < i + 8) {
@@ -142,7 +141,6 @@ function parseSpecText(text) {
           if (!next) { j++; if (parts.length) break; else continue }
           if (/^\d[\d.,]*\s*đ\s*[A-Za-z]?$/.test(next)) break
           if (!parts.length) {
-            // value on the following line (some files use label/value on separate lines)
             parts.push(next)
             j++
             continue
@@ -414,7 +412,6 @@ for (const item of productDirs) {
   let n = 2
   while (PRODUCTS.some((p) => p.slug === slug)) slug = `${baseSlug}-${n++}`
 
-  const h = hash(slug)
   const categoryFolder = item.catDir
   const categories = []
   if (categoryFolder === 'gaming') categories.push('gaming')
@@ -434,7 +431,6 @@ for (const item of productDirs) {
   const stock = 100
   const preOrder = false
 
-  // copy images
   const imgDir = path.join(item.prodPath, 'image-materials')
   const outDir = path.join(PUBLIC, 'products', slug)
   ensureDir(outDir)
@@ -535,7 +531,6 @@ for (const item of productDirs) {
 
 PRODUCTS.sort((a, b) => a.name.localeCompare(b.name, 'vi'))
 
-// Brands with logo
 ensureDir(path.join(PUBLIC, 'brands'))
 const brands = []
 for (const brandSlug of Object.keys(BRANDS)) {
@@ -551,7 +546,6 @@ for (const brandSlug of Object.keys(BRANDS)) {
 brands.sort((a, b) => b.count - a.count)
 brands.forEach((b, i) => { b.featured = i < 6; b.featuredOrder = i })
 
-// Games
 function parseRequirements(text) {
   const s = text || ''
   const get = (...labels) => {
@@ -625,7 +619,6 @@ fs.writeFileSync(path.join(DATA_OUT, 'products.json'), JSON.stringify(PRODUCTS, 
 fs.writeFileSync(path.join(DATA_OUT, 'brands.json'), JSON.stringify(brands, null, 2))
 fs.writeFileSync(path.join(DATA_OUT, 'games.json'), JSON.stringify(GAMES, null, 2))
 
-// copy shared assets
 ensureDir(path.join(PUBLIC, 'images'))
 fs.copyFileSync(path.join(DB, 'laphub_logo', 'laphub_logo.png'), path.join(PUBLIC, 'images', 'laphub-logo.png'))
 const bannerSrc = path.join(DB, 'banner_materials')

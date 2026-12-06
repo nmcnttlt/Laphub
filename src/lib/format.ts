@@ -26,6 +26,13 @@ export function storageLabel(gb: number): string {
   return gb >= 1024 ? `${+(gb / 1024).toFixed(gb % 1024 === 0 ? 0 : 1)}TB` : `${gb}GB`
 }
 
+export function formatAddress(address: { streetAddress: string; ward: string; district: string; province: string }): string {
+  return [address.streetAddress, address.ward, address.district, address.province]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(', ')
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (!parts.length) return 'LH'
@@ -133,4 +140,47 @@ export function isEmailValid(email: string): boolean {
 export function isPhoneValid(phone: string): boolean {
   const normalized = phone.replace(/[\s.-]/g, '')
   return /^0\d{9}$/.test(normalized) || /^\+84\d{9}$/.test(normalized)
+}
+
+export const SHIPMENT_STATUS_LABEL: Record<string, string> = {
+  PENDING: 'Chờ xử lý',
+  READY_FOR_PICKUP: 'Sẵn sàng lấy hàng',
+  PICKED_UP: 'Đã lấy hàng',
+  IN_TRANSIT: 'Đang vận chuyển',
+  OUT_FOR_DELIVERY: 'Đang giao hàng',
+  DELIVERED: 'Đã giao',
+  DELIVERY_FAILED: 'Giao thất bại',
+  RETURNING: 'Đang hoàn hàng',
+  RETURNED: 'Đã hoàn hàng',
+}
+
+export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: 'Đang hoạt động',
+  PENDING_VERIFICATION: 'Chờ xác minh',
+  SUSPENDED: 'Tạm khóa',
+  DISABLED: 'Vô hiệu hóa',
+  DELETED: 'Đã xóa',
+}
+
+export const INVITATION_STATUS_LABEL: Record<string, string> = {
+  PENDING: 'Chờ chấp nhận',
+  ACCEPTED: 'Đã chấp nhận',
+  REVOKED: 'Đã thu hồi',
+  EXPIRED: 'Hết hạn',
+}
+
+export const ROLE_LABEL: Record<string, string> = {
+  CUSTOMER: 'Khách hàng',
+  STAFF: 'Nhân viên',
+  ADMIN: 'Quản trị',
+}
+
+export const STOCK_MOVEMENT_LABEL: Record<string, string> = {
+  STOCK_IN: 'Nhập kho',
+  STOCK_OUT: 'Xuất kho',
+  ADJUSTMENT: 'Điều chỉnh',
+  ORDER_RESERVED: 'Giữ hàng',
+  ORDER_RELEASED: 'Giải phóng',
+  ORDER_DEDUCTED: 'Trừ kho',
+  ORDER_RETURNED: 'Hoàn kho',
 }

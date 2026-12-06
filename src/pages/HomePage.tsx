@@ -5,6 +5,7 @@ import { HeroCarousel } from '../components/HeroCarousel'
 import { ProductCard } from '../components/ProductCard'
 import { usePageTitle } from '../lib/hooks'
 import { activeCategoryGroups } from '../lib/format'
+import { discountOf } from '../lib/product'
 import { useApp } from '../store/AppContext'
 import type { Product } from '../types'
 
@@ -47,6 +48,14 @@ export function HomePage() {
       })),
     [categories, products],
   )
+  const promotionProducts = useMemo(
+    () =>
+      [...products]
+        .filter((product) => discountOf(product) > 0)
+        .sort((a, b) => discountOf(b) - discountOf(a))
+        .slice(0, 8),
+    [products],
+  )
 
   return (
     <div className="home">
@@ -79,6 +88,14 @@ export function HomePage() {
             </div>
           </section>
         )}
+
+        <ProductRail
+          title="Khuyến mãi"
+          subtitle="Các mẫu laptop đang được giảm giá so với giá niêm yết."
+          products={promotionProducts}
+          href="/products?promo=1"
+          icon={<Sparkles size={13} />}
+        />
 
         {categoryRails.map((category) => (
           <ProductRail

@@ -19,6 +19,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ def
 const ComparePage = lazy(() => import('./pages/ComparePage').then((module) => ({ default: module.ComparePage })))
 const CookiePolicyPage = lazy(() => import('./pages/CookiePolicyPage').then((module) => ({ default: module.CookiePolicyPage })))
 const StaffInvitePage = lazy(() => import('./pages/StaffInvitePage').then((module) => ({ default: module.StaffInvitePage })))
+const PaymentConfirmPage = lazy(() => import('./pages/PaymentConfirmPage').then((module) => ({ default: module.PaymentConfirmPage })))
 
 function GameFinderLegacyResultsRedirect() {
   const [params] = useSearchParams()
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/staff-invite/:token" element={<StaffInvitePage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/checkout/success/:orderCode" element={<OrderSuccessPage />} />
+            <Route path="/payment-confirm/:orderCode" element={<PaymentConfirmPage />} />
           </Routes>
         </Suspense>
       </BrowserRouter>

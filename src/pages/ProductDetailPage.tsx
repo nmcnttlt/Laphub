@@ -152,6 +152,8 @@ export function ProductDetailPage() {
   const isPre = state === 'preorder'
   const images = product.images.length ? product.images : ['/images/laphub-mark.png']
   const compared = compareIds.includes(product.id)
+  const listPrice = variant.originalPrice ?? product.originalPrice
+  const discount = listPrice && listPrice > variant.price ? Math.round(((listPrice - variant.price) / listPrice) * 100) : 0
 
   const chooseVariant = (next: Variant) => {
     if ((next.status ?? 'ACTIVE') !== 'ACTIVE') {
@@ -317,7 +319,11 @@ export function ProductDetailPage() {
           <div className="detail-price-box">
             <div className="detail-price-line">
               <span className="detail-price">{formatPrice(variant.price)}</span>
+              {discount > 0 && <span className="detail-discount">-{discount}%</span>}
             </div>
+            {discount > 0 && listPrice && (
+              <div className="detail-old-line"><span className="price-old">Giá niêm yết: {formatPrice(listPrice)}</span></div>
+            )}
             <div className="detail-stock-row">
               <span className={`stock-badge ${state}`}>
                 <i />

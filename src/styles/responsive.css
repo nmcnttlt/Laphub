@@ -136,7 +136,10 @@
 @media (max-width: 760px) {
   .header-top { display: none; }
   .header-brand-inner { height: 48px; }
-  .brand-utility { display: none; }
+  .brand-utility { display: flex; margin-left: auto; gap: 7px; }
+  .brand-utility .brand-hotline,
+  .brand-utility .dot-divider { display: none; }
+  .header-theme-switch button { width: 24px; height: 22px; }
   .header-main-inner { height: 60px; gap: 2px; }
   .logo-mark { width: 30px; height: 30px; }
   .logo-word { font-size: 20px; }
@@ -421,7 +424,6 @@
   .profile-nav button, .profile-nav a { font-size: 9.5px; padding: 6px 7px; }
   .profile-nav svg { width: 14px; }
   .setup-card, .auth-form, .forgot-panel { padding-inline: 17px; }
-  .demo-accounts { padding-inline: 17px; }
   .success-meta { padding: 10px; }
   .success-item strong { font-size: 9.5px; }
   .admin-nav > button { font-size: 9.5px; padding: 6px 7px; }

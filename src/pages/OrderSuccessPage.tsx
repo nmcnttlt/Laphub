@@ -1,10 +1,12 @@
-import { BadgeCheck, Check, CheckCircle2, Copy, CreditCard, Info, Package, ShieldCheck, ShoppingBag, Timer, XCircle } from 'lucide-react'
+import { BadgeCheck, Check, CheckCircle2, Copy, Info, Package, QrCode, ShieldCheck, ShoppingBag, Timer } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import QRCode from 'qrcode'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChatWidget } from '../components/ChatWidget'
 import { CompactFooter } from '../components/Footer'
 import { CompactHeader } from '../components/Header'
 import { EmptyState } from '../components/EmptyState'
+import { SafeProductImage } from '../components/SafeProductImage'
 import { ToastHost } from '../components/ToastHost'
 import { formatDateTime, formatPrice, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, storageLabel } from '../lib/format'
 import { usePageTitle } from '../lib/hooks'
@@ -18,13 +20,18 @@ function remainingSeconds(order: Order) {
 export function OrderSuccessPage() {
   const { orderCode } = useParams()
   const [params] = useSearchParams()
-  const { orders, user, simulatePayment, expireOrder, toast, getOrderByCode } = useApp()
+  const { orders, user, expireOrder, toast, getOrderByCode } = useApp()
   const order = getOrderByCode(orderCode ?? '') ?? orders.find((o) => o.code === orderCode)
   const token = params.get('token')
   usePageTitle('Đặt hàng thành công')
   const [remaining, setRemaining] = useState(() => (order ? remainingSeconds(order) : 0))
+  const [qrData, setQrData] = useState('')
   const expiryScheduled = useRef(false)
   const demoPaymentMode = order?.paymentMethod === 'QR' && order.paymentStatus === 'PENDING' && order.status === 'PENDING_PAYMENT'
+  const paymentUrl = order?.paymentToken
+    ? `${window.location.origin}/payment-confirm/${order.code}?token=${encodeURIComponent(order.paymentToken)}`
+    : ''
+  const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
   useEffect(() => {
     expiryScheduled.current = false
@@ -43,6 +50,24 @@ export function OrderSuccessPage() {
     const timer = window.setTimeout(() => expireOrder(order.id), 200)
     return () => window.clearTimeout(timer)
   }, [order, demoPaymentMode, remaining, expireOrder])
+
+  useEffect(() => {
+    if (!paymentUrl) {
+      setQrData('')
+      return
+    }
+    let active = true
+    QRCode.toDataURL(paymentUrl, { width: 300, margin: 1, color: { dark: '#101426', light: '#ffffff' } })
+      .then((url) => {
+        if (active) setQrData(url)
+      })
+      .catch(() => {
+        if (active) setQrData('')
+      })
+    return () => {
+      active = false
+    }
+  }, [paymentUrl])
 
   if (!order) {
     return (
@@ -116,49 +141,34 @@ export function OrderSuccessPage() {
               </div>
             </div>
           ) : !paid && demoPaymentMode ? (
-            <div className="qr-card demo-payment-card">
+            <div className="qr-card payment-qr-card">
               <div className="qr-head">
                 <div>
-                  <span className="eyebrow"><CreditCard size={13} /> Thanh toán mô phỏng · Demo</span>
-                  <h1>Xác nhận thanh toán đơn hàng</h1>
+                  <span className="eyebrow"><QrCode size={13} /> Thanh toán mô phỏng · Quét QR</span>
+                  <h1>Quét mã QR để xác nhận thanh toán</h1>
                   <p>Đơn hàng <strong>{order.code}</strong> đang tạm giữ tồn kho trong 5 phút.</p>
                 </div>
                 <span className="countdown"><Timer size={16} /> {String(Math.floor(remaining / 60)).padStart(2, '0')}:{String(remaining % 60).padStart(2, '0')}</span>
               </div>
-              <div className="demo-payment-body">
-                <div className="demo-payment-info">
-                  <div><span>Số tiền thanh toán</span><strong>{formatPrice(order.total)}</strong></div>
-                  <div><span>Nội dung</span><strong>{order.code}</strong></div>
-                  <div><span>Phương thức</span><strong>QR mô phỏng · 5 phút</strong></div>
+              <div className="payment-qr-body">
+                <div className="payment-qr-media">
+                  {qrData ? <img src={qrData} alt={`Mã QR xác nhận thanh toán đơn ${order.code}`} /> : <div className="payment-qr-loading">Đang tạo mã QR…</div>}
                 </div>
-                <div className="demo-warning">
-                  <Info size={17} />
-                  <span>Đây là chức năng mô phỏng phục vụ đồ án, không phải giao dịch chuyển khoản thật. Trong triển khai thật, ADMIN/STAFF kiểm tra giao dịch và xác nhận thanh toán; khách hàng không tự xác nhận.</span>
-                </div>
-                <div className="demo-payment-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => {
-                      const result = simulatePayment(order.id, true)
-                      toast(result.message, result.ok ? 'success' : 'error')
-                    }}
-                  >
-                    <CheckCircle2 size={17} /> Mô phỏng thanh toán thành công
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost danger-text"
-                    onClick={() => {
-                      const result = simulatePayment(order.id, false)
-                      toast(result.message, result.ok ? 'info' : 'error')
-                    }}
-                  >
-                    <XCircle size={17} /> Mô phỏng thanh toán thất bại
-                  </button>
-                  <button type="button" className="btn btn-ghost" onClick={() => toast('Đơn hàng sẽ tự hủy khi hết thời gian giữ hàng.', 'info')}>
-                    Để sau
-                  </button>
+                <div className="payment-qr-info">
+                  <div className="demo-payment-info">
+                    <div><span>Số tiền thanh toán</span><strong>{formatPrice(order.total)}</strong></div>
+                    <div><span>Nội dung</span><strong>{order.code}</strong></div>
+                    <div><span>Phương thức</span><strong>QR mô phỏng · 5 phút</strong></div>
+                  </div>
+                  <div className="demo-warning">
+                    <Info size={17} />
+                    <span>Mở camera trên điện thoại/thiết bị khác và quét mã QR này. Trang xác nhận sẽ mở ra trên thiết bị đó; bấm <strong>Xác nhận thanh toán</strong> để hoàn tất. Không xác nhận trên thiết bị đang mở đơn hàng.</span>
+                  </div>
+                  {localHost && (
+                    <p className="payment-qr-note">Bạn đang mở bằng <code>localhost</code>. Để quét bằng thiết bị khác, hãy truy cập website qua địa chỉ IP LAN của máy chạy server.</p>
+                  )}
+                  <p className="payment-qr-wait"><Timer size={15} /> Đang chờ xác nhận từ thiết bị quét mã…</p>
+                  <Link to={orderHref} className="btn btn-ghost">Để sau</Link>
                 </div>
               </div>
             </div>
@@ -184,7 +194,7 @@ export function OrderSuccessPage() {
               <div className="success-summary">
                 {order.items.map((item) => (
                   <div key={item.variantId} className="success-item">
-                    <img src={item.productImage} alt="" />
+                    <SafeProductImage src={item.productImage} alt="" />
                     <div>
                       <Link to={`/products/${item.slug}?variant=${item.variantId}`}>{item.productName}</Link>
                       <span>{item.ramGB}GB RAM · {storageLabel(item.storageGB)} SSD · SL: {item.quantity} · SKU: {item.sku ?? '—'}</span>

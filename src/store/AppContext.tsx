@@ -25,8 +25,26 @@ import type {
   User,
   Variant,
 } from '../types'
-import { hashPassword, orderCode, randomToken } from '../lib/format'
+import { discountPercent, formatAddress, hashPassword, orderCode, randomToken } from '../lib/format'
+import { sendOtpEmail } from '../lib/emailService'
 import { variantStock } from '../lib/search'
+import { mergeOrders, ordersUnchanged, pullSharedOrders, pushSharedOrders } from '../lib/orderSync'
+import { chatUnchanged, mergeChatState, pullSharedChat, pushSharedChat, type ChatState } from '../lib/chatSync'
+import { pullShopState, pushShopState, type ShopSection, type ShopState } from '../lib/shopSync'
+import {
+  invitationsUnchanged,
+  mergeInvitations,
+  mergeNotifications,
+  mergeUsers,
+  notificationsUnchanged,
+  pullSharedInvitations,
+  pullSharedNotifications,
+  pullSharedUsers,
+  pushSharedInvitations,
+  pushSharedNotifications,
+  pushSharedUsers,
+  usersUnchanged,
+} from '../lib/accountSync'
 import {
   BRANDS,
   DEFAULT_CATEGORIES,
@@ -39,6 +57,7 @@ import {
   makeSeedOrders,
   makeSeedUsers,
   makeOrderItem,
+  normalizeOrders,
   save,
   toCartItem,
 } from './data'
@@ -54,23 +73,45 @@ import {
 
 export type ProductStatus = 'PUBLISHED' | 'DRAFT' | 'DISABLED' | 'ARCHIVED'
 
+function nextConversationTime(conversation: ChatConversation): string {
+  const now = Date.now()
+  const latest = Math.max(Date.parse(conversation.updatedAt) || 0, Date.parse(conversation.lastMessageAt) || 0)
+  return new Date(latest >= now ? now : Math.max(now, latest + 1)).toISOString()
+}
+
 const STRONG_PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const USERNAME_RE = /^(?![.])(?!.*\.\.)[a-zA-Z0-9_.]{3,20}(?<![.])$/
+const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'support', 'system', 'api'])
+
+const normalizeEmail = (value: string) => value.trim().toLowerCase()
+const normalizePhone = (value: string) => {
+  const compact = value.replace(/[\s.\-()]/g, '')
+  return compact.startsWith('+84') ? `0${compact.slice(3)}` : compact
+}
+
+const isCompletedAccount = (user: User) => user.status !== 'PENDING_VERIFICATION' && user.status !== 'DELETED'
+
+const isEmailReserved = (users: User[], email: string, excludeId?: string) =>
+  users.some((user) => user.id !== excludeId && isCompletedAccount(user) && normalizeEmail(user.email) === normalizeEmail(email))
+
+const isPhoneReserved = (users: User[], phone: string, excludeId?: string) => {
+  const normalized = normalizePhone(phone)
+  return Boolean(normalized) && users.some(
+    (user) => user.id !== excludeId && isCompletedAccount(user) && user.phone && normalizePhone(user.phone) === normalized,
+  )
+}
 
 interface RegisterInput {
   username: string
   email: string
   password: string
-  fullName?: string
   phone?: string
 }
 
 interface EmailChangeStart {
   ok: boolean
   message: string
-  oldOtp?: string
-  newOtp?: string
 }
 
 interface CreateOrderInput {
@@ -149,20 +190,23 @@ interface AppContextValue {
   reviews: Review[]
   addReview: (order: Order, itemId: string, rating: number, content: string) => { ok: boolean; message: string }
   login: (email: string, password: string, username?: string) => { ok: boolean; message: string; user?: User; requiresUsername?: boolean; candidates?: string[] }
-  register: (input: RegisterInput) => { ok: boolean; message: string; userId?: string; otp?: string }
+  register: (input: RegisterInput) => Promise<{ ok: boolean; message: string; userId?: string; field?: 'email' | 'phone' | 'username' }>
   verifyRegistration: (userId: string, otp: string) => { ok: boolean; message: string }
-  resendRegistrationOtp: (userId: string) => { ok: boolean; message: string; otp?: string }
+  resendRegistrationOtp: (userId: string) => Promise<{ ok: boolean; message: string }>
   logout: () => void
-  updateProfile: (fullName: string, phone: string) => { ok: boolean; message: string }
+  updateProfile: (username: string, phone: string) => { ok: boolean; message: string; field?: 'username' | 'phone' }
   changePassword: (current: string, next: string) => { ok: boolean; message: string }
-  resetPassword: (email: string, next: string, username?: string) => { ok: boolean; message: string; requiresUsername?: boolean; candidates?: string[] }
-  startEmailChange: (newEmail: string) => EmailChangeStart
+  resetPassword: (email: string, next: string) => { ok: boolean; message: string }
+  startEmailChange: (newEmail: string) => Promise<EmailChangeStart>
   confirmEmailChange: (oldOtp: string, newOtp: string) => { ok: boolean; message: string }
+  requestAccountDeletionOtp: () => Promise<{ ok: boolean; message: string }>
+  deleteAccount: (otp: string) => { ok: boolean; message: string }
   setUserStatus: (userId: string, status: AccountStatus) => { ok: boolean; message: string }
   staffInvitations: StaffInvitation[]
-  inviteStaff: (email: string) => { ok: boolean; message: string; invitation?: StaffInvitation }
+  inviteStaff: (userId: string) => { ok: boolean; message: string; invitation?: StaffInvitation }
   revokeStaffInvitation: (id: string) => { ok: boolean; message: string }
-  acceptStaffInvitation: (token: string, input: { username: string; password: string; fullName: string }) => { ok: boolean; message: string; userId?: string }
+  acceptStaffInvitation: (token: string) => { ok: boolean; message: string; userId?: string }
+  removeStaffRole: (userId: string) => { ok: boolean; message: string }
   addAddress: (address: Omit<Address, 'id'>) => void
   addAddressForUser: (userId: string, address: Omit<Address, 'id'>) => void
   updateAddress: (address: Address) => void
@@ -174,6 +218,7 @@ interface AppContextValue {
   setProductStatus: (productId: string, status: ProductStatus) => { ok: boolean; message: string }
   setVariantStatus: (productId: string, variantId: string, status: 'ACTIVE' | 'DISABLED' | 'ARCHIVED') => void
   adjustStock: (productId: string, delta: number, reason: string, variantId?: string | null) => void
+  updateProductPrice: (productId: string, newPrice: number) => { ok: boolean; message: string }
   notifications: NotificationItem[]
   unreadNotifications: number
   markNotificationRead: (id: string) => void
@@ -214,10 +259,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const source = stored && stored.length ? stored : makeSeedUsers()
     return source.map((item) => {
       const legacyDemo = item.email === 'customer@laphub.vn' && !item.username
+      const username = item.username || (item.email === 'nmcntt.hcmus@gmail.com' ? 'admin' : item.email.split('@')[0])
       return {
         ...item,
-        username: item.username || (item.email === 'nmcntt.hcmus@gmail.com' ? 'admin' : item.email.split('@')[0]),
+        username,
+        fullName: username,
         status: item.status || 'ACTIVE',
+        updatedAt: item.updatedAt ?? item.createdAt,
         emailVerifiedAt: item.emailVerifiedAt ?? item.createdAt,
         passwordHash: legacyDemo ? hashPassword('Customer@123') : item.passwordHash,
       }
@@ -235,7 +283,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     save('session', null)
     return null
   })
-  const [theme, setThemeState] = useState<ThemeMode>(() => load<ThemeMode>('theme', 'light'))
+  const [theme, setThemeState] = useState<ThemeMode>(() => {
+    const stored = load<ThemeMode>('theme', 'light')
+    return stored === ('system' as ThemeMode) ? 'light' : stored
+  })
   const [cart, setCart] = useState<CartItem[]>(() => {
     const session = load<AuthSession | null>('session', null)
     if (session && new Date(session.expiresAt).getTime() > Date.now()) {
@@ -248,13 +299,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [compareIds, setCompareIds] = useState<string[]>(() => load<string[]>('compare', []))
   const [orders, setOrders] = useState<Order[]>(() => {
     const stored = load<Order[] | null>('orders', null)
-    if (stored) return stored
+    if (stored) return normalizeOrders(stored)
     const seeded = makeSeedOrders(PRODUCTS)
     save('orders', seeded)
     return seeded
   })
   const [reviews, setReviews] = useState<Review[]>(() => load<Review[]>('reviews', []))
   const [stockDelta, setStockDelta] = useState<Record<string, number>>(() => load<Record<string, number>>('stock', {}))
+  const [priceOverrides, setPriceOverrides] = useState<Record<string, { price: number; originalPrice: number | null; updatedAt?: string }>>(() =>
+    load<Record<string, { price: number; originalPrice: number | null; updatedAt?: string }>>('priceOverrides', {}),
+  )
   const [statuses, setStatuses] = useState<Record<string, ProductStatus>>(() => load<Record<string, ProductStatus>>('statuses', {}))
   const [variantStatuses, setVariantStatuses] = useState<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>(() => load<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>('variantStatuses', {}))
   const [brands, setBrands] = useState<Brand[]>(() => {
@@ -281,7 +335,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   })
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => load<AuditLog[]>('auditLogs', []))
   const [stockMovements, setStockMovements] = useState<StockMovement[]>(() => load<StockMovement[]>('stockMovements', []))
-  const [staffInvitations, setStaffInvitations] = useState<StaffInvitation[]>(() => load<StaffInvitation[]>('invitations', []))
+  const [staffInvitations, setStaffInvitations] = useState<StaffInvitation[]>(() =>
+    load<StaffInvitation[]>('invitations', []).map((invitation) => {
+      const target = users.find((item) => item.id === invitation.userId) ?? users.find((item) => item.email.toLowerCase() === invitation.email.toLowerCase())
+      return {
+        ...invitation,
+        userId: invitation.userId ?? target?.id ?? '',
+        fullName: invitation.fullName ?? target?.fullName ?? invitation.email,
+        updatedAt: invitation.updatedAt ?? invitation.createdAt,
+      }
+    }),
+  )
   const [games, setGames] = useState<Game[]>(() => {
     const stored = load<Game[] | null>('games', null)
     return stored && stored.length ? stored : GAMES
@@ -289,14 +353,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     const stored = load<NotificationItem[] | null>('notifications', null)
     const source = stored && stored.length ? stored : makeSeedNotifications()
-    return source.filter((notification) => notification.audience !== undefined || notification.userId !== undefined)
+    return source
+      .filter((notification) => notification.audience !== undefined || notification.userId !== undefined)
+      .map((notification) => ({ ...notification, updatedAt: notification.updatedAt ?? notification.createdAt }))
   })
+  const [shopVersions, setShopVersions] = useState<Partial<Record<ShopSection, string>>>({})
+  const shopVersionsRef = useRef<Partial<Record<ShopSection, string>>>({})
+  const markShopChange = useCallback((section: ShopSection) => {
+    const next = { ...shopVersionsRef.current, [section]: new Date().toISOString() }
+    shopVersionsRef.current = next
+    setShopVersions(next)
+  }, [])
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toastId = useRef(1)
   const [chatOpen, setChatOpen] = useState(false)
-  const [chatConversations, setChatConversations] = useState<ChatConversation[]>(() => {
-    const stored = load<ChatConversation[]>('chatConversations', [])
-    return stored.map((conversation) => {
+  const initialChatRef = useRef<ChatState | null>(null)
+  if (!initialChatRef.current) {
+    const storedConversations = load<ChatConversation[]>('chatConversations', []).map((conversation) => {
       const legacyStatus = conversation.status as string
       return {
         ...conversation,
@@ -305,10 +378,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
         assignedStaffName: conversation.assignedStaffName ?? null,
       }
     })
-  })
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => load<ChatMessage[]>('chatMessages', []))
+    initialChatRef.current = mergeChatState(storedConversations, load<ChatMessage[]>('chatMessages', []), [], [])
+  }
+  const [chatConversations, setChatConversations] = useState<ChatConversation[]>(initialChatRef.current.conversations)
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(initialChatRef.current.messages)
+  const chatConversationsRef = useRef(chatConversations)
+  const chatMessagesRef = useRef(chatMessages)
   const [chatIdentity, setChatIdentityState] = useState<ChatIdentity | null>(() => load<ChatIdentity | null>('chatIdentity', null))
   const [chatProduct, setChatProduct] = useState<ChatMessage['product'] | null>(null)
+  const clearStaffAssignments = useCallback((staffId: string) => {
+    const now = new Date().toISOString()
+    setChatConversations((prev) =>
+      prev.map((conversation) =>
+        conversation.assignedStaffId === staffId
+          ? {
+              ...conversation,
+              assignedStaffId: null,
+              assignedStaffName: null,
+              status: conversation.status === 'ASSIGNED' ? 'OPEN' : conversation.status,
+              updatedAt: now,
+            }
+          : conversation,
+      ),
+    )
+    setOrders((prev) =>
+      prev.map((order) =>
+        order.shipment?.assignedStaffId === staffId
+          ? { ...order, shipment: { ...order.shipment, assignedStaffId: null }, updatedAt: now }
+          : order,
+      ),
+    )
+  }, [])
   const [otpChallenges, setOtpChallenges] = useState<Record<string, { code: string; purpose: string; expiresAt: number; attempts: number; lastSentAt: number; meta?: string }>>({})
   const cartPersistReady = useRef(false)
   const restoredOrders = useRef<Set<string>>(new Set())
@@ -317,13 +417,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [cart],
   )
 
-  // persist
   useEffect(() => save('users', users), [users])
   useEffect(() => save('theme', theme), [theme])
   useEffect(() => save('compare', compareIds), [compareIds])
   useEffect(() => save('orders', orders), [orders])
   useEffect(() => save('reviews', reviews), [reviews])
   useEffect(() => save('stock', stockDelta), [stockDelta])
+  useEffect(() => save('priceOverrides', priceOverrides), [priceOverrides])
   useEffect(() => save('statuses', statuses), [statuses])
   useEffect(() => save('variantStatuses', variantStatuses), [variantStatuses])
   useEffect(() => save('brands', brands), [brands])
@@ -339,14 +439,298 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => save('chatIdentity', chatIdentity), [chatIdentity])
 
   useEffect(() => {
+    let cancelled = false
+    const pull = async () => {
+      const remote = await pullSharedOrders()
+      if (cancelled || !remote) return
+      setOrders((prev) => {
+        const merged = normalizeOrders(mergeOrders(prev, remote))
+        return ordersUnchanged(prev, merged) ? prev : merged
+      })
+    }
+    void pull()
+    const timer = window.setInterval(() => void pull(), 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!orders.length) return
+    const timer = window.setTimeout(() => void pushSharedOrders(orders), 500)
+    return () => window.clearTimeout(timer)
+  }, [orders])
+
+  useEffect(() => {
+    let cancelled = false
+    const pull = async () => {
+      const remote = await pullSharedUsers()
+      if (cancelled || !remote) return
+      setUsers((prev) => {
+        const merged = mergeUsers(prev, remote.filter((user) => user.status !== 'PENDING_VERIFICATION'))
+        return usersUnchanged(prev, merged) ? prev : merged
+      })
+    }
+    void pull()
+    const timer = window.setInterval(() => void pull(), 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    const sharedUsers = users.filter((user) => user.status !== 'PENDING_VERIFICATION')
+    if (!sharedUsers.length) return
+    const timer = window.setTimeout(() => void pushSharedUsers(sharedUsers), 500)
+    return () => window.clearTimeout(timer)
+  }, [users])
+
+  useEffect(() => {
+    let cancelled = false
+    const pull = async () => {
+      const remote = await pullSharedInvitations()
+      if (cancelled || !remote) return
+      setStaffInvitations((prev) => {
+        const merged = mergeInvitations(prev, remote)
+        return invitationsUnchanged(prev, merged) ? prev : merged
+      })
+    }
+    void pull()
+    const timer = window.setInterval(() => void pull(), 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!staffInvitations.length) return
+    const timer = window.setTimeout(() => void pushSharedInvitations(staffInvitations), 500)
+    return () => window.clearTimeout(timer)
+  }, [staffInvitations])
+
+  useEffect(() => {
+    let cancelled = false
+    const pull = async () => {
+      const remote = await pullSharedNotifications()
+      if (cancelled || !remote) return
+      setNotifications((prev) => {
+        const merged = mergeNotifications(prev, remote)
+        return notificationsUnchanged(prev, merged) ? prev : merged
+      })
+    }
+    void pull()
+    const timer = window.setInterval(() => void pull(), 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!notifications.length) return
+    const timer = window.setTimeout(() => void pushSharedNotifications(notifications), 500)
+    return () => window.clearTimeout(timer)
+  }, [notifications])
+
+  useEffect(() => {
+    let cancelled = false
+    const pull = async () => {
+      const remote = await pullShopState()
+      if (cancelled || !remote) return
+      const nextVersions = { ...shopVersionsRef.current }
+      const applySection = <T,>(section: ShopSection, setter: (value: T) => void) => {
+        const incoming = remote[section]
+        if (!incoming || typeof incoming.updatedAt !== 'string') return
+        const incomingTime = Date.parse(incoming.updatedAt)
+        const currentTime = Date.parse(shopVersionsRef.current[section] ?? '') || 0
+        if (!Number.isFinite(incomingTime) || incomingTime <= currentTime) return
+        setter(incoming.data as T)
+        nextVersions[section] = incoming.updatedAt
+      }
+      applySection<Review[]>('reviews', setReviews)
+      applySection<Record<string, { price: number; originalPrice: number | null; updatedAt?: string }>>('priceOverrides', setPriceOverrides)
+      applySection<Record<string, ProductStatus>>('statuses', setStatuses)
+      applySection<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>('variantStatuses', setVariantStatuses)
+      applySection<Record<string, number>>('stockDelta', setStockDelta)
+      applySection<Brand[]>('brands', setBrands)
+      applySection<CategorySetting[]>('categories', setCategorySettings)
+      applySection<SystemSettings>('settings', setSettings)
+      applySection<Game[]>('games', setGames)
+      if (JSON.stringify(nextVersions) !== JSON.stringify(shopVersionsRef.current)) {
+        shopVersionsRef.current = nextVersions
+        setShopVersions(nextVersions)
+      }
+    }
+    void pull()
+    const timer = window.setInterval(() => void pull(), 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!Object.keys(shopVersions).length) return
+    const timer = window.setTimeout(() => {
+      const state: ShopState = {}
+      for (const [section, updatedAt] of Object.entries(shopVersions) as [ShopSection, string][]) {
+        let data: unknown
+        switch (section) {
+          case 'reviews':
+            data = reviews
+            break
+          case 'priceOverrides':
+            data = priceOverrides
+            break
+          case 'statuses':
+            data = statuses
+            break
+          case 'variantStatuses':
+            data = variantStatuses
+            break
+          case 'stockDelta':
+            data = stockDelta
+            break
+          case 'brands':
+            data = brands
+            break
+          case 'categories':
+            data = categorySettings
+            break
+          case 'settings':
+            data = settings
+            break
+          case 'games':
+            data = games
+            break
+          default:
+            break
+        }
+        if (data !== undefined) state[section] = { updatedAt, data }
+      }
+      void pushShopState(state)
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [shopVersions, reviews, priceOverrides, statuses, variantStatuses, stockDelta, brands, categorySettings, settings, games])
+
+  useEffect(() => {
+    chatConversationsRef.current = chatConversations
+  }, [chatConversations])
+
+  useEffect(() => {
+    chatMessagesRef.current = chatMessages
+  }, [chatMessages])
+
+  useEffect(() => {
+    let cancelled = false
+    const pull = async () => {
+      const remote = await pullSharedChat()
+      if (cancelled || !remote) return
+      const current: ChatState = { conversations: chatConversationsRef.current, messages: chatMessagesRef.current }
+      const merged = mergeChatState(current.conversations, current.messages, remote.conversations, remote.messages)
+      if (chatUnchanged(current, merged)) return
+      chatConversationsRef.current = merged.conversations
+      chatMessagesRef.current = merged.messages
+      setChatConversations(merged.conversations)
+      setChatMessages(merged.messages)
+    }
+    void pull()
+    const timer = window.setInterval(() => void pull(), 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!chatConversations.length && !chatMessages.length) return
+    const timer = window.setTimeout(() => void pushSharedChat(chatConversations, chatMessages), 500)
+    return () => window.clearTimeout(timer)
+  }, [chatConversations, chatMessages])
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (!event.key || !event.key.startsWith('laphub:v1:')) return
+      const key = event.key.slice('laphub:v1:'.length)
+      const parseStored = <T,>(fallback: T): T => {
+        if (event.newValue == null) return fallback
+        try {
+          return JSON.parse(event.newValue) as T
+        } catch {
+          return fallback
+        }
+      }
+      switch (key) {
+        case 'users':
+          setUsers(parseStored<User[]>(makeSeedUsers()))
+          break
+        case 'orders':
+          setOrders(parseStored<Order[]>([]))
+          break
+        case 'reviews':
+          setReviews(parseStored<Review[]>([]))
+          break
+        case 'notifications':
+          setNotifications(parseStored<NotificationItem[]>([]))
+          break
+        case 'stock':
+          setStockDelta(parseStored<Record<string, number>>({}))
+          break
+        case 'priceOverrides':
+          setPriceOverrides(parseStored<Record<string, { price: number; originalPrice: number | null; updatedAt?: string }>>({}))
+          break
+        case 'statuses':
+          setStatuses(parseStored<Record<string, ProductStatus>>({}))
+          break
+        case 'variantStatuses':
+          setVariantStatuses(parseStored<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>({}))
+          break
+        case 'brands':
+          setBrands(parseStored<Brand[]>(BRANDS))
+          break
+        case 'categories':
+          setCategorySettings(parseStored<CategorySetting[]>(DEFAULT_CATEGORIES))
+          break
+        case 'settings':
+          setSettings(parseStored<SystemSettings>(DEFAULT_SETTINGS))
+          break
+        case 'auditLogs':
+          setAuditLogs(parseStored<AuditLog[]>([]))
+          break
+        case 'stockMovements':
+          setStockMovements(parseStored<StockMovement[]>([]))
+          break
+        case 'invitations':
+          setStaffInvitations(parseStored<StaffInvitation[]>([]))
+          break
+        case 'games':
+          setGames(parseStored<Game[]>(GAMES))
+          break
+        case 'chatConversations':
+          setChatConversations(parseStored<ChatConversation[]>([]))
+          break
+        case 'chatMessages':
+          setChatMessages(parseStored<ChatMessage[]>([]))
+          break
+        default:
+          break
+      }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+
+  useEffect(() => {
     if (!cartPersistReady.current) {
       cartPersistReady.current = true
       return
     }
     if (userId) saveAccountCart(userId, cart)
     else saveGuestCart(cart)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartSignature, userId])
+  }, [cart, cartSignature, userId])
 
   useEffect(() => {
     if (!userId) return
@@ -379,16 +763,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [userId, users])
 
   useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      const resolved = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme
-      document.documentElement.dataset.theme = resolved
-    }
-    apply()
-    if (theme === 'system') {
-      media.addEventListener('change', apply)
-      return () => media.removeEventListener('change', apply)
-    }
+    document.documentElement.dataset.theme = theme
   }, [theme])
 
   const setTheme = useCallback((next: ThemeMode) => setThemeState(next), [])
@@ -401,17 +776,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
       PRODUCTS.map((p) => {
         const stock = Math.max(0, p.stock + (stockDelta[p.id] || 0))
         const variantStocks = distributeStock(stock, p.variants.length)
+        const override = priceOverrides[p.id]
+        const price = override?.price ?? p.price
+        const originalPrice = override ? override.originalPrice : p.originalPrice
         return {
           ...p,
+          price,
+          originalPrice,
+          discountPercent: discountPercent(price, originalPrice),
           stock,
           variants: p.variants.map((variant, index) => ({
             ...variant,
+            price: override?.price ?? variant.price,
+            originalPrice: override ? override.originalPrice : variant.originalPrice,
             status: variantStatuses[variant.id] ?? variant.status ?? 'ACTIVE',
             stock: variantStocks[index] ?? 0,
           })),
         }
       }),
-    [stockDelta, variantStatuses],
+    [priceOverrides, stockDelta, variantStatuses],
   )
 
   const products = useMemo(
@@ -569,7 +952,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!found) {
         return { ok: false, message: 'Username không thuộc email này hoặc mật khẩu không chính xác.' }
       }
-      setUsers((prev) => prev.map((u) => (u.id === found.id ? { ...u, lastLoginAt: new Date().toISOString() } : u)))
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === found.id ? { ...u, lastLoginAt: new Date().toISOString(), updatedAt: new Date().toISOString() } : u,
+        ),
+      )
       setUserId(found.id)
       setChatIdentityState(null)
       const session: AuthSession = {
@@ -589,22 +976,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const register = useCallback(
-    (input: RegisterInput) => {
-      const email = input.email.trim().toLowerCase()
+    async (input: RegisterInput): Promise<{ ok: boolean; message: string; userId?: string; field?: 'email' | 'phone' | 'username' }> => {
+      const email = normalizeEmail(input.email)
       const username = input.username.trim()
-      if (!EMAIL_RE.test(email)) return { ok: false, message: 'Email chưa đúng định dạng.' }
-      if (!USERNAME_RE.test(username)) return { ok: false, message: 'Username chưa đúng định dạng.' }
+      const phone = normalizePhone(input.phone ?? '')
+      if (!EMAIL_RE.test(email)) return { ok: false, message: 'Email chưa đúng định dạng.', field: 'email' }
+      if (!USERNAME_RE.test(username)) return { ok: false, message: 'Username chưa đúng định dạng.', field: 'username' }
       if (!STRONG_PASSWORD_RE.test(input.password)) return { ok: false, message: 'Mật khẩu chưa đáp ứng chính sách bảo mật.' }
-      if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
-        return { ok: false, message: 'Username này đã được sử dụng.' }
+      if (isEmailReserved(users, email)) {
+        return {
+          ok: false,
+          message: 'Email này đã gắn với một tài khoản. Hãy xóa tài khoản đó hoặc đổi email trước khi đăng ký tài khoản mới.',
+          field: 'email',
+        }
       }
-      const emailCount = users.filter((u) => u.email.toLowerCase() === email && u.status !== 'DELETED').length
-      if (emailCount >= 3) {
-        return { ok: false, message: 'Email này đã đạt giới hạn 3 tài khoản.' }
-      }
-      const phone = (input.phone ?? '').trim()
-      if (phone && users.some((u) => u.phone.replace(/\s/g, '') === phone.replace(/\s/g, ''))) {
-        return { ok: false, message: 'Số điện thoại này đã được đăng ký.' }
+      if (isPhoneReserved(users, phone)) {
+        return {
+          ok: false,
+          message: 'Số điện thoại này đã gắn với một tài khoản. Hãy xóa tài khoản đó hoặc đổi số điện thoại trước khi đăng ký tài khoản mới.',
+          field: 'phone',
+        }
       }
       const otp = String(Math.floor(100000 + Math.random() * 900000))
       const newUser: User = {
@@ -614,18 +1005,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
         phone,
         passwordHash: hashPassword(input.password),
         role: 'CUSTOMER',
-        fullName: (input.fullName ?? '').trim() || username,
+        fullName: username,
         addresses: [],
         createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         status: 'PENDING_VERIFICATION',
         emailVerifiedAt: null,
       }
-      setUsers((prev) => [...prev, newUser])
+      const delivery = await sendOtpEmail(email, otp, 'REGISTER')
+      if (!delivery.ok) return { ok: false, message: delivery.message, field: 'email' }
+      setUsers((prev) => [
+        ...prev.filter(
+          (item) =>
+            !(
+              item.status === 'PENDING_VERIFICATION' &&
+              (normalizeEmail(item.email) === email || (phone && normalizePhone(item.phone) === phone))
+            ),
+        ),
+        newUser,
+      ])
       setOtpChallenges((prev) => ({
         ...prev,
         [`register:${newUser.id}`]: { code: otp, purpose: 'REGISTER', expiresAt: Date.now() + 5 * 60000, attempts: 0, lastSentAt: Date.now() },
       }))
-      return { ok: true, message: 'Tạo tài khoản thành công. Vui lòng xác minh email bằng OTP.', userId: newUser.id, otp }
+      return { ok: true, message: 'Tạo tài khoản thành công. Mã xác minh đã được gửi tới email.', userId: newUser.id }
     },
     [users],
   )
@@ -641,7 +1044,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setOtpChallenges((prev) => ({ ...prev, [key]: { ...challenge, attempts: challenge.attempts + 1 } }))
         return { ok: false, message: 'Mã OTP không chính xác.' }
       }
-      setUsers((prev) => prev.map((u) => (u.id === registrationId ? { ...u, status: 'ACTIVE', emailVerifiedAt: new Date().toISOString() } : u)))
+      const target = users.find((item) => item.id === registrationId)
+      if (!target || target.status !== 'PENDING_VERIFICATION') {
+        return { ok: false, message: 'Tài khoản không ở trạng thái chờ xác minh.' }
+      }
+      if (isEmailReserved(users, target.email, target.id)) {
+        return { ok: false, message: 'Email này vừa được dùng cho một tài khoản đã hoàn tất đăng ký. Vui lòng đổi email khác.' }
+      }
+      if (isPhoneReserved(users, target.phone, target.id)) {
+        return { ok: false, message: 'Số điện thoại này vừa được dùng cho một tài khoản đã hoàn tất đăng ký. Vui lòng đổi số khác.' }
+      }
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === registrationId
+            ? { ...u, status: 'ACTIVE', emailVerifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+            : u,
+        ),
+      )
       setOtpChallenges((prev) => {
         const next = { ...prev }
         delete next[key]
@@ -650,11 +1069,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sessionStorage.setItem('laphub:pendingUserId', registrationId)
       return { ok: true, message: 'Xác minh email thành công. Vui lòng thiết lập địa chỉ giao hàng.' }
     },
-    [otpChallenges],
+    [otpChallenges, users],
   )
 
   const resendRegistrationOtp = useCallback(
-    (registrationId: string) => {
+    async (registrationId: string) => {
       const target = users.find((u) => u.id === registrationId)
       if (!target || target.status !== 'PENDING_VERIFICATION') return { ok: false, message: 'Tài khoản không ở trạng thái chờ xác minh.' }
       const key = `register:${registrationId}`
@@ -663,11 +1082,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, message: 'Vui lòng chờ 60 giây trước khi gửi lại OTP.' }
       }
       const otp = String(Math.floor(100000 + Math.random() * 900000))
+      const delivery = await sendOtpEmail(target.email, otp, 'REGISTER')
+      if (!delivery.ok) return { ok: false, message: delivery.message }
       setOtpChallenges((prev) => ({
         ...prev,
         [key]: { code: otp, purpose: 'REGISTER', expiresAt: Date.now() + 5 * 60000, attempts: 0, lastSentAt: Date.now() },
       }))
-      return { ok: true, message: 'Đã gửi lại mã OTP.', otp }
+      return { ok: true, message: 'Đã gửi lại mã xác minh tới email.' }
     },
     [otpChallenges, users],
   )
@@ -682,7 +1103,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [cart, user])
 
   const updateUser = useCallback((id: string, updater: (u: User) => User) => {
-    setUsers((prev) => prev.map((u) => (u.id === id ? updater(u) : u)))
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...updater(u), updatedAt: new Date().toISOString() } : u)))
   }, [])
 
   const logAudit = useCallback(
@@ -706,15 +1127,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const updateProfile = useCallback(
-    (fullName: string, phone: string) => {
+    (username: string, phone: string): { ok: boolean; message: string; field?: 'username' | 'phone' } => {
       if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
-      if (phone && users.some((u) => u.id !== user.id && u.phone.replace(/\s/g, '') === phone.replace(/\s/g, ''))) {
-        return { ok: false, message: 'Số điện thoại đã được sử dụng bởi tài khoản khác.' }
+      const nextUsername = username.trim()
+      if (!USERNAME_RE.test(nextUsername)) {
+        return {
+          ok: false,
+          message: 'Username 3–20 ký tự, chỉ gồm chữ, số, dấu chấm hoặc gạch dưới.',
+          field: 'username',
+        }
       }
-      updateUser(user.id, (u) => ({ ...u, fullName: fullName.trim(), phone: phone.trim() }))
+      if (RESERVED_USERNAMES.has(nextUsername.toLowerCase())) {
+        return { ok: false, message: 'Username này dành riêng cho hệ thống.', field: 'username' }
+      }
+      const nextPhone = normalizePhone(phone)
+      if (isPhoneReserved(users, nextPhone, user.id)) {
+        return { ok: false, message: 'Số điện thoại đã được sử dụng bởi tài khoản khác.', field: 'phone' }
+      }
+      const now = new Date().toISOString()
+      updateUser(user.id, (u) => ({ ...u, username: nextUsername, fullName: nextUsername, phone: nextPhone }))
+      if (nextUsername !== user.username) {
+        setChatConversations((prev) =>
+          prev.map((conversation) => {
+            const isCustomer = conversation.customerId === user.id
+            const isAssignedStaff = conversation.assignedStaffId === user.id
+            if (!isCustomer && !isAssignedStaff) return conversation
+            return {
+              ...conversation,
+              customerName: isCustomer ? nextUsername : conversation.customerName,
+              assignedStaffName: isAssignedStaff ? nextUsername : conversation.assignedStaffName,
+              updatedAt: now,
+            }
+          }),
+        )
+        setChatMessages((prev) => prev.map((message) => (message.senderId === user.id ? { ...message, senderName: nextUsername } : message)))
+        setStaffInvitations((prev) =>
+          prev.map((invitation) => (invitation.userId === user.id ? { ...invitation, fullName: nextUsername, updatedAt: now } : invitation)),
+        )
+        setReviews((prev) => prev.map((review) => (review.userId === user.id ? { ...review, name: nextUsername } : review)))
+      }
       return { ok: true, message: 'Đã lưu thay đổi thông tin cá nhân.' }
     },
-    [user, users, updateUser],
+    [setChatConversations, setChatMessages, setReviews, setStaffInvitations, user, users, updateUser],
   )
 
   const changePassword = useCallback(
@@ -734,15 +1188,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const resetPassword = useCallback(
-    (email: string, next: string, username?: string) => {
-      const candidates = users.filter((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.status !== 'DELETED')
-      if (!candidates.length) return { ok: false, message: 'Không thể đặt lại mật khẩu với thông tin đã cung cấp.' }
+    (email: string, next: string) => {
+      const targetEmail = normalizeEmail(email)
+      const matches = users.filter((u) => normalizeEmail(u.email) === targetEmail && isCompletedAccount(u))
+      const found = matches.find((u) => u.status === 'ACTIVE') ?? matches[0]
+      if (!found) return { ok: false, message: 'Không thể đặt lại mật khẩu với thông tin đã cung cấp.' }
       if (!STRONG_PASSWORD_RE.test(next)) return { ok: false, message: 'Mật khẩu mới chưa đáp ứng chính sách bảo mật.' }
-      if (candidates.length > 1 && !username) {
-        return { ok: false, message: 'Email này có nhiều tài khoản. Vui lòng chọn username.', requiresUsername: true, candidates: candidates.map((u) => u.username) }
-      }
-      const found = username ? candidates.find((u) => u.username.toLowerCase() === username.toLowerCase()) : candidates[0]
-      if (!found) return { ok: false, message: 'Username không thuộc email này.' }
       updateUser(found.id, (u) => ({ ...u, passwordHash: hashPassword(next) }))
       if (found.id === userId) {
         setUserId(null)
@@ -755,15 +1206,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const startEmailChange = useCallback(
-    (newEmailInput: string): EmailChangeStart => {
+    async (newEmailInput: string): Promise<EmailChangeStart> => {
       if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
-      const newEmail = newEmailInput.trim().toLowerCase()
-      if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) return { ok: false, message: 'Email mới chưa đúng định dạng.' }
-      if (newEmail === user.email.toLowerCase()) return { ok: false, message: 'Email mới phải khác email hiện tại.' }
-      const count = users.filter((u) => u.email.toLowerCase() === newEmail && u.status !== 'DELETED').length
-      if (count >= 3) return { ok: false, message: 'Email mới đã đạt giới hạn 3 tài khoản.' }
+      const newEmail = normalizeEmail(newEmailInput)
+      if (!newEmail || !EMAIL_RE.test(newEmail)) return { ok: false, message: 'Email mới chưa đúng định dạng.' }
+      if (newEmail === normalizeEmail(user.email)) return { ok: false, message: 'Email mới phải khác email hiện tại.' }
+      if (isEmailReserved(users, newEmail, user.id)) {
+        return { ok: false, message: 'Email mới đã được sử dụng bởi tài khoản khác.' }
+      }
       const oldOtp = String(Math.floor(100000 + Math.random() * 900000))
       const newOtp = String(Math.floor(100000 + Math.random() * 900000))
+      const [oldDelivery, newDelivery] = await Promise.all([
+        sendOtpEmail(user.email, oldOtp, 'EMAIL_CHANGE_OLD'),
+        sendOtpEmail(newEmail, newOtp, 'EMAIL_CHANGE_NEW'),
+      ])
+      if (!oldDelivery.ok || !newDelivery.ok) {
+        return { ok: false, message: oldDelivery.ok ? newDelivery.message : oldDelivery.message }
+      }
       setOtpChallenges((prev) => ({
         ...prev,
         [`emailchange:${user.id}`]: {
@@ -775,7 +1234,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           meta: newEmail,
         },
       }))
-      return { ok: true, message: 'Đã gửi OTP xác minh email cũ và email mới (mô phỏng).', oldOtp, newOtp }
+      return { ok: true, message: 'Đã gửi mã xác minh tới email hiện tại và email mới.' }
     },
     [user, users],
   )
@@ -791,7 +1250,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (oldOtp !== expectedOld || newOtp !== expectedNew) {
         return { ok: false, message: 'Mã OTP xác minh email cũ hoặc email mới không chính xác.' }
       }
-      const newEmail = challenge.meta ?? ''
+      const newEmail = normalizeEmail(challenge.meta ?? '')
+      if (isEmailReserved(users, newEmail, user.id)) {
+        return { ok: false, message: 'Email mới đã được sử dụng bởi tài khoản khác. Vui lòng bắt đầu lại.' }
+      }
       updateUser(user.id, (u) => ({ ...u, email: newEmail }))
       setOtpChallenges((prev) => {
         const next = { ...prev }
@@ -805,7 +1267,67 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setChatIdentityState(null)
       return { ok: true, message: 'Đổi email thành công. Vui lòng đăng nhập lại bằng email mới.' }
     },
-    [logAudit, otpChallenges, updateUser, user],
+    [logAudit, otpChallenges, updateUser, user, users],
+  )
+
+  const requestAccountDeletionOtp = useCallback(async () => {
+    if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
+    const code = String(Math.floor(100000 + Math.random() * 900000))
+    const delivery = await sendOtpEmail(user.email, code, 'ACCOUNT_DELETE')
+    if (!delivery.ok) return { ok: false, message: delivery.message }
+    setOtpChallenges((prev) => ({
+      ...prev,
+      [`delete:${user.id}`]: { code, purpose: 'ACCOUNT_DELETE', expiresAt: Date.now() + 5 * 60000, attempts: 0, lastSentAt: Date.now() },
+    }))
+    return { ok: true, message: `Đã gửi mã xác nhận xóa tài khoản tới ${user.email}.` }
+  }, [user])
+
+  const deleteAccount = useCallback(
+    (otp: string) => {
+      if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
+      if (user.role === 'ADMIN' && users.filter((item) => item.role === 'ADMIN' && item.id !== user.id && item.status === 'ACTIVE').length === 0) {
+        return { ok: false, message: 'Không thể xóa ADMIN đang hoạt động cuối cùng.' }
+      }
+      const key = `delete:${user.id}`
+      const challenge = otpChallenges[key]
+      if (!challenge) return { ok: false, message: 'Không tìm thấy mã xác nhận. Vui lòng yêu cầu OTP mới.' }
+      if (Date.now() > challenge.expiresAt) return { ok: false, message: 'Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.' }
+      if (challenge.attempts >= 5) return { ok: false, message: 'Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu OTP mới.' }
+      if (challenge.code !== otp) {
+        setOtpChallenges((prev) => ({ ...prev, [key]: { ...challenge, attempts: challenge.attempts + 1 } }))
+        return { ok: false, message: 'Mã OTP không chính xác.' }
+      }
+
+      const deletedUserId = user.id
+      const deletedEmail = user.email
+      const conversationIds = new Set(
+        chatConversations.filter((conversation) => conversation.customerId === deletedUserId).map((conversation) => conversation.id),
+      )
+      logAudit('ACCOUNT_DELETED', 'User', deletedUserId, { email: deletedEmail, role: user.role }, deletedUserId)
+      if (user.role === 'STAFF' || user.role === 'ADMIN') clearStaffAssignments(deletedUserId)
+      setUsers((prev) =>
+        prev.map((item) =>
+          item.id === deletedUserId ? { ...item, status: 'DELETED', updatedAt: new Date().toISOString() } : item,
+        ),
+      )
+      setReviews((prev) => prev.filter((review) => review.userId !== deletedUserId))
+      setNotifications((prev) => prev.filter((notification) => notification.userId !== deletedUserId))
+      setChatConversations((prev) => prev.filter((conversation) => conversation.customerId !== deletedUserId))
+      setChatMessages((prev) => prev.filter((message) => !conversationIds.has(message.conversationId)))
+      setOtpChallenges((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+      localStorage.removeItem(`laphub_account_cart_v1_${deletedUserId}`)
+      setUserId(null)
+      save('session', null)
+      save('userId', null)
+      setCart(loadGuestCart())
+      setChatIdentityState(null)
+      return { ok: true, message: 'Tài khoản của bạn đã được xóa.' }
+    },
+    [chatConversations, clearStaffAssignments, logAudit, otpChallenges, setCart, setChatConversations, setChatMessages, setNotifications, setReviews, setUserId, setUsers, user, users],
   )
 
   const setUserStatus = useCallback(
@@ -818,6 +1340,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, message: 'Không thể khóa ADMIN đang hoạt động cuối cùng.' }
       }
       updateUser(targetId, (u) => ({ ...u, status }))
+      if (status !== 'ACTIVE' && (target.role === 'STAFF' || target.role === 'ADMIN')) {
+        clearStaffAssignments(targetId)
+      }
       if (targetId === userId && status !== 'ACTIVE') {
         setUserId(null)
         save('session', null)
@@ -826,37 +1351,79 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logAudit('ACCOUNT_STATUS_CHANGED', 'User', targetId, { oldStatus: target.status, newStatus: status }, targetId)
       return { ok: true, message: `Đã cập nhật trạng thái tài khoản sang ${status}.` }
     },
-    [logAudit, updateUser, user, userId, users],
+    [clearStaffAssignments, logAudit, updateUser, user, userId, users],
   )
 
   const inviteStaff = useCallback(
-    (emailInput: string) => {
+    (targetUserId: string) => {
       if (user?.role !== 'ADMIN') return { ok: false, message: 'Chỉ ADMIN được mời nhân viên.' }
-      const email = emailInput.trim().toLowerCase()
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, message: 'Email mời chưa đúng định dạng.' }
-      if (staffInvitations.some((i) => i.email === email && i.status === 'PENDING')) {
-        return { ok: false, message: 'Đã có lời mời đang chờ cho email này.' }
+      const target = users.find((item) => item.id === targetUserId)
+      if (!target) return { ok: false, message: 'Không tìm thấy tài khoản khách hàng cần mời.' }
+      if (target.role !== 'CUSTOMER') return { ok: false, message: 'Chỉ có thể mời tài khoản khách hàng.' }
+      if (target.status !== 'ACTIVE') return { ok: false, message: 'Tài khoản này không ở trạng thái hoạt động.' }
+      if (
+        staffInvitations.some(
+          (item) =>
+            item.status === 'PENDING' &&
+            (item.userId === target.id || item.email.toLowerCase() === target.email.toLowerCase()),
+        )
+      ) {
+        return { ok: false, message: 'Tài khoản này đã có lời mời đang chờ.' }
       }
+      const now = new Date().toISOString()
       const invitation: StaffInvitation = {
         id: `inv-${Date.now()}`,
-        email,
+        userId: target.id,
+        email: target.email,
+        fullName: target.fullName || target.email,
         token: randomToken(),
         status: 'PENDING',
         createdById: user.id,
-        createdAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
         expiresAt: new Date(Date.now() + 72 * 3600000).toISOString(),
       }
       setStaffInvitations((prev) => [invitation, ...prev])
-      logAudit('STAFF_INVITED', 'StaffInvitation', invitation.id, { email })
-      return { ok: true, message: 'Đã tạo lời mời STAFF.', invitation }
+      setNotifications((prev) => [
+        {
+          id: `n-staff-invite-${invitation.id}`,
+          title: 'Lời mời trở thành nhân viên LapHub',
+          body: `${user.fullName} đã mời bạn tham gia vận hành LapHub. Nhấn để xem và xác nhận lời mời.`,
+          type: 'system',
+          read: false,
+          createdAt: now,
+          updatedAt: now,
+          href: `/staff-invite/${invitation.token}`,
+          userId: target.id,
+        },
+        ...prev,
+      ])
+      logAudit('STAFF_INVITED', 'StaffInvitation', invitation.id, { email: target.email, userId: target.id })
+      return { ok: true, message: `Đã gửi lời mời vào thông báo của ${target.fullName || target.email}.`, invitation }
     },
-    [logAudit, staffInvitations, user],
+    [logAudit, staffInvitations, user, users],
   )
 
   const revokeStaffInvitation = useCallback(
     (id: string) => {
       if (user?.role !== 'ADMIN') return { ok: false, message: 'Chỉ ADMIN được thu hồi lời mời.' }
-      setStaffInvitations((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'REVOKED' } : i)))
+      const now = new Date().toISOString()
+      setStaffInvitations((prev) =>
+        prev.map((invitation) => (invitation.id === id ? { ...invitation, status: 'REVOKED', updatedAt: now } : invitation)),
+      )
+      setNotifications((prev) =>
+        prev.map((notification) =>
+          notification.id === `n-staff-invite-${id}`
+            ? {
+                ...notification,
+                title: 'Lời mời nhân viên đã bị thu hồi',
+                body: 'Lời mời trở thành nhân viên LapHub đã bị quản trị viên thu hồi.',
+                read: true,
+                updatedAt: now,
+              }
+            : notification,
+        ),
+      )
       logAudit('STAFF_INVITATION_REVOKED', 'StaffInvitation', id, {})
       return { ok: true, message: 'Đã thu hồi lời mời.' }
     },
@@ -864,34 +1431,69 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const acceptStaffInvitation = useCallback(
-    (token: string, input: { username: string; password: string; fullName: string }) => {
+    (token: string) => {
       const invitation = staffInvitations.find((i) => i.token === token && i.status === 'PENDING')
       if (!invitation) return { ok: false, message: 'Lời mời không hợp lệ hoặc đã được sử dụng.' }
       if (new Date(invitation.expiresAt).getTime() < Date.now()) return { ok: false, message: 'Lời mời đã hết hạn.' }
-      if (users.some((u) => u.username.toLowerCase() === input.username.trim().toLowerCase())) {
-        return { ok: false, message: 'Username đã được sử dụng.' }
+      if (!user) return { ok: false, message: 'Vui lòng đăng nhập bằng tài khoản được mời.' }
+      const target = users.find((item) => item.id === invitation.userId) ?? users.find((item) => item.email.toLowerCase() === invitation.email.toLowerCase())
+      if (!target) return { ok: false, message: 'Tài khoản được mời không còn tồn tại.' }
+      if (target.id !== user.id) return { ok: false, message: `Lời mời này dành cho tài khoản ${invitation.email}.` }
+      if (target.role === 'ADMIN') return { ok: false, message: 'Tài khoản quản trị không thể chuyển thành STAFF.' }
+      if (target.role !== 'STAFF') {
+        updateUser(target.id, (item) => ({ ...item, role: 'STAFF' }))
       }
-      const emailCount = users.filter((u) => u.email === invitation.email && u.status !== 'DELETED').length
-      if (emailCount >= 3) return { ok: false, message: 'Email đã đạt giới hạn 3 tài khoản.' }
-      const newUser: User = {
-        id: `u-staff-${Date.now()}`,
-        username: input.username.trim(),
-        email: invitation.email,
-        phone: '',
-        passwordHash: hashPassword(input.password),
-        role: 'STAFF',
-        fullName: input.fullName.trim() || input.username.trim(),
-        addresses: [],
-        createdAt: new Date().toISOString(),
-        status: 'ACTIVE',
-        emailVerifiedAt: new Date().toISOString(),
-      }
-      setUsers((prev) => [...prev, newUser])
-      setStaffInvitations((prev) => prev.map((i) => (i.id === invitation.id ? { ...i, status: 'ACCEPTED' } : i)))
-      logAudit('STAFF_INVITATION_ACCEPTED', 'User', newUser.id, { email: invitation.email })
-      return { ok: true, message: 'Tạo tài khoản STAFF thành công. Vui lòng đăng nhập.', userId: newUser.id }
+      const now = new Date().toISOString()
+      setStaffInvitations((prev) =>
+        prev.map((item) => (item.id === invitation.id ? { ...item, status: 'ACCEPTED', updatedAt: now } : item)),
+      )
+      setNotifications((prev) =>
+        prev.map((notification) =>
+          notification.id === `n-staff-invite-${invitation.id}`
+            ? {
+                ...notification,
+                title: 'Bạn đã trở thành nhân viên LapHub',
+                body: 'Lời mời đã được xác nhận. Bạn có thể vào trang quản trị để bắt đầu làm việc.',
+                href: '/admin?tab=dashboard',
+                read: true,
+                updatedAt: now,
+              }
+            : notification,
+        ),
+      )
+      logAudit('STAFF_INVITATION_ACCEPTED', 'User', target.id, { email: invitation.email, invitationId: invitation.id }, target.id)
+      return { ok: true, message: 'Bạn đã trở thành nhân viên LapHub.', userId: target.id }
     },
-    [logAudit, staffInvitations, users],
+    [logAudit, staffInvitations, updateUser, user, users],
+  )
+
+  const removeStaffRole = useCallback(
+    (targetUserId: string) => {
+      if (user?.role !== 'ADMIN') return { ok: false, message: 'Chỉ ADMIN được gỡ quyền STAFF.' }
+      const target = users.find((item) => item.id === targetUserId)
+      if (!target) return { ok: false, message: 'Không tìm thấy tài khoản.' }
+      if (target.role !== 'STAFF') return { ok: false, message: 'Tài khoản này không phải STAFF.' }
+      updateUser(target.id, (item) => ({ ...item, role: 'CUSTOMER' }))
+      clearStaffAssignments(target.id)
+      const now = new Date().toISOString()
+      setNotifications((prev) => [
+        {
+          id: `n-staff-removed-${target.id}-${Date.now()}`,
+          title: 'Quyền nhân viên đã được gỡ',
+          body: 'Tài khoản của bạn đã trở về Khách hàng. Bạn vẫn có thể tiếp tục mua sắm và sử dụng các tính năng dành cho khách hàng.',
+          type: 'system',
+          read: false,
+          createdAt: now,
+          updatedAt: now,
+          href: '/profile?tab=info',
+          userId: target.id,
+        },
+        ...prev,
+      ])
+      logAudit('STAFF_ROLE_REMOVED', 'User', target.id, { email: target.email }, target.id)
+      return { ok: true, message: `Đã gỡ quyền STAFF của ${target.fullName || target.email}. Tài khoản đã trở về CUSTOMER.` }
+    },
+    [clearStaffAssignments, logAudit, updateUser, user, users],
   )
 
   const addAddress = useCallback(
@@ -985,6 +1587,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         shippingMethod: input.shippingMethod,
         paymentMethod: input.paymentMethod,
         paymentStatus: isQr ? 'PENDING' : 'UNPAID',
+        paymentToken: isQr ? randomToken() : null,
         status: isQr ? 'PENDING_PAYMENT' : 'CONFIRMED',
         statusHistory: [{ status: isQr ? 'PENDING_PAYMENT' : 'CONFIRMED', at: now }],
         shipment: {
@@ -997,7 +1600,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         recipientName: input.recipientName,
         phone: input.phone,
         email: input.email,
-        address: `${input.streetAddress}, ${input.ward}, ${input.district}, ${input.province}`,
+        address: formatAddress(input),
         note: input.note,
         createdAt: now,
         updatedAt: now,
@@ -1035,6 +1638,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         return next
       })
+      markShopChange('stockDelta')
       if (input.fromCart) {
         const ids = new Set(input.items.map((i) => i.variantId))
         setCart((prev) => prev.filter((i) => !ids.has(i.variantId)))
@@ -1048,6 +1652,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           type: 'order',
           read: false,
           createdAt: now,
+          updatedAt: now,
           href: `/checkout/success/${order.code}`,
           userId: order.userId,
           audience: 'customer',
@@ -1060,6 +1665,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         type: 'order',
         read: false,
         createdAt: now,
+        updatedAt: now,
         href: '/admin?tab=orders',
         userId: null,
         audience: 'staff',
@@ -1068,7 +1674,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logAudit('ORDER_CREATED', 'Order', order.id, { code: order.code, total: order.total, paymentMethod: order.paymentMethod })
       return order
     },
-    [allProducts, logAudit, settings.expressFee, user],
+    [allProducts, logAudit, markShopChange, settings.expressFee, user],
   )
 
   const getOrderByCode = useCallback((code: string) => orders.find((o) => o.code === code), [orders])
@@ -1110,9 +1716,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         return next
       })
+      markShopChange('stockDelta')
       setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, stockRestored: true } : o)))
     },
-    [allProducts, userId],
+    [allProducts, markShopChange, userId],
   )
 
   const cancelOrder = useCallback(
@@ -1447,7 +2054,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!item) return { ok: false, message: 'Không tìm thấy sản phẩm trong đơn.' }
       const review: Review = {
         id: `rv-${Date.now()}`,
-        name: user?.fullName || order.recipientName,
+        name: user?.username || order.recipientName,
+        userId: user?.id,
         rating,
         content,
         date: new Date().toLocaleDateString('vi-VN'),
@@ -1456,12 +2064,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         productId: item.productId,
       }
       setReviews((prev) => [review, ...prev])
+      markShopChange('reviews')
       setOrders((prev) =>
         prev.map((o) => (o.id === order.id ? { ...o, reviewedItemIds: [...(o.reviewedItemIds || []), itemId] } : o)),
       )
       return { ok: true, message: 'Cảm ơn bạn đã gửi đánh giá!' }
     },
-    [user],
+    [markShopChange, user],
   )
 
   const productStatus = useCallback((productId: string): ProductStatus => statuses[productId] || 'PUBLISHED', [statuses])
@@ -1474,10 +2083,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, message: 'Không thể PUBLISHED khi sản phẩm không có Variant ACTIVE.' }
       }
       setStatuses((prev) => ({ ...prev, [productId]: status }))
+      markShopChange('statuses')
       logAudit('PRODUCT_STATUS_CHANGED', 'Product', productId, { oldStatus: statuses[productId] || 'PUBLISHED', newStatus: status, name: product?.name }, null)
       return { ok: true, message: `Đã chuyển ${product.name} sang ${status}.` }
     },
-    [allProducts, isStaffMember, logAudit, statuses],
+    [allProducts, isStaffMember, logAudit, markShopChange, statuses],
   )
 
   const setVariantStatus = useCallback(
@@ -1486,9 +2096,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const product = allProducts.find((p) => p.id === productId)
       const variant = product?.variants.find((item) => item.id === variantId)
       setVariantStatuses((prev) => ({ ...prev, [variantId]: status }))
+      markShopChange('variantStatuses')
       logAudit('VARIANT_STATUS_CHANGED', 'ProductVariant', variantId, { productId, productName: product?.name, variantName: variant?.name, status }, null)
     },
-    [allProducts, isStaffMember, logAudit],
+    [allProducts, isStaffMember, logAudit, markShopChange],
   )
 
   const adjustStock = useCallback(
@@ -1501,6 +2112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const after = Math.max(0, before + delta)
       const actualDelta = after - before
       setStockDelta((prev) => ({ ...prev, [productId]: (prev[productId] || 0) + actualDelta }))
+      markShopChange('stockDelta')
       const movement: StockMovement = {
         id: `mv-${Date.now()}`,
         productId,
@@ -1519,7 +2131,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setStockMovements((prev) => [movement, ...prev].slice(0, 1000))
       logAudit('STOCK_ADJUSTED', 'Inventory', variantId ?? productId, { productName: product.name, before, after, delta: actualDelta, reason })
     },
-    [allProducts, isStaffMember, logAudit, userId],
+    [allProducts, isStaffMember, logAudit, markShopChange, userId],
+  )
+
+  const updateProductPrice = useCallback(
+    (productId: string, newPriceInput: number) => {
+      if (user?.role !== 'ADMIN') return { ok: false, message: 'Chỉ ADMIN được điều chỉnh giá sản phẩm.' }
+      const base = PRODUCTS.find((product) => product.id === productId)
+      if (!base) return { ok: false, message: 'Không tìm thấy sản phẩm.' }
+      const newPrice = Math.round(Number(newPriceInput))
+      if (!Number.isFinite(newPrice) || newPrice <= 0) return { ok: false, message: 'Giá bán phải là số dương.' }
+      const currentOverride = priceOverrides[productId]
+      const currentPrice = currentOverride?.price ?? base.price
+      const currentListPrice =
+        currentOverride?.originalPrice ?? base.originalPrice ?? base.variants[0]?.originalPrice ?? currentPrice
+      const listPrice = currentListPrice > currentPrice ? currentListPrice : currentPrice
+      const originalPrice = newPrice < listPrice ? listPrice : null
+      const percent = discountPercent(newPrice, originalPrice)
+      setPriceOverrides((prev) => ({
+        ...prev,
+        [productId]: { price: newPrice, originalPrice, updatedAt: new Date().toISOString() },
+      }))
+      markShopChange('priceOverrides')
+      logAudit('PRODUCT_PRICE_UPDATED', 'Product', productId, {
+        productName: base.name,
+        oldPrice: currentPrice,
+        newPrice,
+        originalPrice,
+        discountPercent: percent,
+      })
+      return {
+        ok: true,
+        message:
+          percent > 0
+            ? `Đã cập nhật giá và thêm vào Khuyến mãi (giảm ${percent}%).`
+            : 'Đã cập nhật giá niêm yết mới.',
+      }
+    },
+    [logAudit, markShopChange, priceOverrides, user],
   )
 
   const createGame = useCallback(
@@ -1532,19 +2181,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       }
       setGames((prev) => [game, ...prev])
+      markShopChange('games')
       logAudit('GAME_CREATED', 'Game', game.id, { name: game.name, slug: game.slug })
       return game
     },
-    [logAudit, user],
+    [logAudit, markShopChange, user],
   )
 
   const updateGame = useCallback(
     (gameId: string, patch: Partial<Game>) => {
       if (user?.role !== 'ADMIN') return
       setGames((prev) => prev.map((game) => (game.id === gameId ? { ...game, ...patch, updatedAt: new Date().toISOString() } : game)))
+      markShopChange('games')
       logAudit('GAME_UPDATED', 'Game', gameId, { fields: Object.keys(patch) })
     },
-    [logAudit, user],
+    [logAudit, markShopChange, user],
   )
 
   const toggleGameActive = useCallback(
@@ -1552,36 +2203,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (user?.role !== 'ADMIN') return
       const game = games.find((g) => g.id === gameId)
       setGames((prev) => prev.map((item) => (item.id === gameId ? { ...item, active: !item.active, updatedAt: new Date().toISOString() } : item)))
+      markShopChange('games')
       logAudit(game?.active ? 'GAME_DEACTIVATED' : 'GAME_ACTIVATED', 'Game', gameId, { name: game?.name })
     },
-    [games, logAudit, user],
+    [games, logAudit, markShopChange, user],
   )
 
   const updateBrand = useCallback(
     (slug: string, patch: Partial<Brand>) => {
       if (user?.role !== 'ADMIN') return
       setBrands((prev) => prev.map((brand) => (brand.slug === slug ? { ...brand, ...patch } : brand)))
+      markShopChange('brands')
       logAudit('BRAND_UPDATED', 'Brand', slug, { fields: Object.keys(patch) })
     },
-    [logAudit, user],
+    [logAudit, markShopChange, user],
   )
 
   const updateCategory = useCallback(
     (slug: string, patch: Partial<CategorySetting>) => {
       if (user?.role !== 'ADMIN') return
       setCategorySettings((prev) => prev.map((category) => (category.slug === slug ? { ...category, ...patch } : category)))
+      markShopChange('categories')
       logAudit('CATEGORY_UPDATED', 'Category', slug, { fields: Object.keys(patch) })
     },
-    [logAudit, user],
+    [logAudit, markShopChange, user],
   )
 
   const updateSettings = useCallback(
     (patch: Partial<SystemSettings>) => {
       if (user?.role !== 'ADMIN') return
       setSettings((prev) => ({ ...prev, ...patch }))
+      markShopChange('settings')
       logAudit('SYSTEM_SETTINGS_UPDATED', 'SystemSettings', 'global', { fields: Object.keys(patch) })
     },
-    [logAudit, user],
+    [logAudit, markShopChange, user],
   )
 
   const myOrders = useMemo(() => (user ? orders.filter((o) => o.userId === user.id) : []), [orders, user])
@@ -1601,11 +2256,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const notificationsUnread = useMemo(() => visibleNotifications.filter((n) => !n.read).length, [visibleNotifications])
 
   const markNotificationRead = useCallback((id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+    const now = new Date().toISOString()
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true, updatedAt: now } : n)))
   }, [])
   const markAllNotificationsRead = useCallback(() => {
     const visibleIds = new Set(visibleNotifications.map((n) => n.id))
-    setNotifications((prev) => prev.map((n) => (visibleIds.has(n.id) ? { ...n, read: true } : n)))
+    const now = new Date().toISOString()
+    setNotifications((prev) => prev.map((n) => (visibleIds.has(n.id) ? { ...n, read: true, updatedAt: now } : n)))
   }, [visibleNotifications])
 
   const setChatIdentity = useCallback((identity: ChatIdentity) => setChatIdentityState(identity), [])
@@ -1629,11 +2286,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const chatUnread = myChatConversation?.unreadForCustomer ?? 0
   const staffChatUnread = useMemo(() => {
     if (!isStaffMember) return 0
+    const staffAccountIds = new Set(users.filter((item) => item.role === 'ADMIN' || item.role === 'STAFF').map((item) => item.id))
+    const supportConversations = chatConversations.filter((conversation) => !conversation.customerId || !staffAccountIds.has(conversation.customerId))
     const visible = user?.role === 'ADMIN'
-      ? chatConversations
-      : chatConversations.filter((conversation) => conversation.assignedStaffId === user?.id)
+      ? supportConversations
+      : supportConversations.filter((conversation) => conversation.assignedStaffId === user?.id)
     return visible.reduce((sum, conversation) => sum + conversation.unreadForStaff, 0)
-  }, [chatConversations, isStaffMember, user])
+  }, [chatConversations, isStaffMember, user, users])
 
   const markConversationRead = useCallback((conversationId: string, role: 'customer' | 'staff') => {
     setChatConversations((prev) =>
@@ -1641,8 +2300,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (conversation.id !== conversationId) return conversation
         const nextCustomer = role === 'customer' ? 0 : conversation.unreadForCustomer
         const nextStaff = role === 'staff' ? 0 : conversation.unreadForStaff
-        if (nextCustomer === conversation.unreadForCustomer && nextStaff === conversation.unreadForStaff) return conversation
-        return { ...conversation, unreadForCustomer: nextCustomer, unreadForStaff: nextStaff }
+        const nextAt = nextConversationTime(conversation)
+        return {
+          ...conversation,
+          unreadForCustomer: nextCustomer,
+          unreadForStaff: nextStaff,
+          customerReadAt: role === 'customer' ? nextAt : conversation.customerReadAt ?? null,
+          staffReadAt: role === 'staff' ? nextAt : conversation.staffReadAt ?? null,
+          updatedAt: nextAt,
+        }
       }),
     )
   }, [])
@@ -1651,8 +2317,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (text: string, product?: ChatMessage['product']) => {
       const content = text.trim()
       if (!content) return
-      const now = new Date().toISOString()
-      const conversationId = myChatConversation?.id ?? `conv-${Date.now()}`
+      const lastAt = myChatConversation
+        ? Math.max(Date.parse(myChatConversation.lastMessageAt) || 0, Date.parse(myChatConversation.updatedAt) || 0)
+        : 0
+      const baseMs = Math.max(Date.now(), lastAt + 1)
+      const systemAt = new Date(baseMs).toISOString()
+      const now = new Date(baseMs + 1).toISOString()
+      const conversationId = myChatConversation?.id ?? (user ? `conv-user-${user.id}` : chatIdentity ? `conv-guest-${chatIdentity.guestKey}` : `conv-${Date.now()}`)
       const customerName = user?.fullName || chatIdentity?.name || 'Khách vãng lai'
       const contact = user?.email || chatIdentity?.contact || ''
 
@@ -1666,12 +2337,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           status: 'OPEN',
           assignedStaffId: null,
           assignedStaffName: null,
-          createdAt: now,
+          createdAt: systemAt,
           updatedAt: now,
           lastMessageAt: now,
           lastMessagePreview: content,
           unreadForCustomer: 0,
-          unreadForStaff: 0,
+          unreadForStaff: 1,
         }
         setChatConversations((prev) => [conversation, ...prev])
         setChatMessages((prev) => [
@@ -1683,7 +2354,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             senderId: null,
             senderName: 'LapHub tự động',
             text: 'Tin nhắn tự động: Cảm ơn bạn đã liên hệ LapHub. Nhân viên hỗ trợ sẽ phản hồi trong thời gian sớm nhất. Hội thoại được lưu trên trình duyệt demo này.',
-            at: now,
+            at: systemAt,
           },
         ])
       }
@@ -1729,7 +2400,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (user?.role === 'STAFF' && conversation.assignedStaffId !== user.id) {
         return { ok: false, message: 'STAFF chỉ trả lời hội thoại được ADMIN phân công cho mình.' }
       }
-      const now = new Date().toISOString()
+      const lastAt = Math.max(Date.parse(conversation.lastMessageAt) || 0, Date.parse(conversation.updatedAt) || 0)
+      const now = new Date(Math.max(Date.now(), lastAt + 1)).toISOString()
       const message: ChatMessage = {
         id: `cm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         conversationId,
@@ -1778,7 +2450,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 assignedStaffId: status === 'ASSIGNED' ? item.assignedStaffId ?? user?.id ?? null : item.assignedStaffId,
                 assignedStaffName: status === 'ASSIGNED' ? item.assignedStaffName ?? user?.fullName ?? null : item.assignedStaffName,
                 status,
-                updatedAt: new Date().toISOString(),
+                updatedAt: nextConversationTime(item),
               }
             : item,
         ),
@@ -1804,7 +2476,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 assignedStaffId: staff?.id ?? null,
                 assignedStaffName: staff?.fullName ?? null,
                 status: item.status === 'CLOSED' ? 'CLOSED' : staff ? 'ASSIGNED' : 'OPEN',
-                updatedAt: new Date().toISOString(),
+                updatedAt: nextConversationTime(item),
               }
             : item,
         ),
@@ -1879,11 +2551,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     resetPassword,
     startEmailChange,
     confirmEmailChange,
+    requestAccountDeletionOtp,
+    deleteAccount,
     setUserStatus,
     staffInvitations,
     inviteStaff,
     revokeStaffInvitation,
     acceptStaffInvitation,
+    removeStaffRole,
     addAddress,
     addAddressForUser,
     updateAddress,
@@ -1895,6 +2570,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProductStatus,
     setVariantStatus,
     adjustStock,
+    updateProductPrice,
     notifications: visibleNotifications,
     unreadNotifications: notificationsUnread,
     markNotificationRead,

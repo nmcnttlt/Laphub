@@ -34,10 +34,12 @@ export function ChatWidget() {
   }, [chatOpen, conversationId, myChatMessages.length, markConversationRead])
 
   useEffect(() => {
-    if (user && !chatIdentity) {
+    if (user && user.role !== 'ADMIN' && user.role !== 'STAFF' && !chatIdentity) {
       setChatIdentity({ name: user.fullName, contact: user.email, guestKey: `user-${user.id}` })
     }
   }, [user, chatIdentity, setChatIdentity])
+
+  if (user?.role === 'ADMIN' || user?.role === 'STAFF') return null
 
   const identity = chatIdentity ?? (user ? { name: user.fullName, contact: user.email, guestKey: `user-${user.id}` } : null)
 

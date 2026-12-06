@@ -1,4 +1,4 @@
-/** Dữ liệu hành chính 3 cấp rút gọn dùng cho demo giao hàng. */
+
 export interface Province {
   name: string
   districts: { name: string; wards: string[] }[]

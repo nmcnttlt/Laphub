@@ -2,7 +2,7 @@ import { Check, Cpu, Gamepad2, HardDrive, Monitor, Plus, ShoppingCart } from 'lu
 import { Link } from 'react-router-dom'
 import type { Product } from '../types'
 import { formatPrice } from '../lib/format'
-import { priceLabel, productReviews, reviewSummary } from '../lib/product'
+import { discountOf, originalPriceOf, priceLabel, productReviews, reviewSummary } from '../lib/product'
 import { stockState } from '../lib/search'
 import { useApp } from '../store/AppContext'
 import { Stars } from './Stars'
@@ -29,6 +29,8 @@ export function ProductCard({ product, gameContext }: { product: Product; gameCo
   const selected = compareIds.includes(product.id)
   const atLimit = compareIds.length >= 4 && !selected
   const price = priceLabel(product)
+  const discount = discountOf(product)
+  const originalPrice = originalPriceOf(product)
   const state = stockState(product)
   const variant = product.variants.find((v) => getVariantStock(product, v) > 0) ?? product.variants.find((v) => (v.status ?? 'ACTIVE') === 'ACTIVE') ?? product.variants[0]
   const ramGB = variant?.ramGB ?? product.ramGB
@@ -62,6 +64,7 @@ export function ProductCard({ product, gameContext }: { product: Product; gameCo
 
   return (
     <article className={`product-card ${state === 'out' ? 'is-out' : ''}`}>
+      {discount > 0 && <span className="discount-flag">-{discount}%</span>}
       <div className="product-card-top">
         <StockBadge product={product} />
       </div>
@@ -102,6 +105,9 @@ export function ProductCard({ product, gameContext }: { product: Product; gameCo
       </div>
 
       <div className="product-price">
+        {originalPrice && discount > 0 && (
+          <div className="price-line"><span className="price-old">{formatPrice(originalPrice)}</span></div>
+        )}
         <div className="price-now">
           {price.hasRange ? `${formatPrice(price.min)} – ${formatPrice(price.max)}` : formatPrice(price.min)}
         </div>

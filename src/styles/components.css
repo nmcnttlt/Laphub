@@ -1,4 +1,4 @@
-/* ---------------- Header ---------------- */
+
 .site-header {
   position: relative;
   z-index: 60;
@@ -597,7 +597,6 @@
 
 .compact-back:hover { text-decoration: underline; }
 
-/* ---------------- Footer ---------------- */
 .site-footer {
   background: linear-gradient(165deg, #08101e 0%, #0a1527 58%, #0b1020 100%);
   color: #a9b7cd;
@@ -692,7 +691,6 @@
 .compact-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 11.5px; color: var(--muted); }
 .compact-footer-inner a { color: var(--brand-2); font-weight: 600; }
 
-/* ---------------- Hero ---------------- */
 .home { padding-bottom: 20px; }
 
 .hero { padding-top: 22px; }
@@ -833,7 +831,6 @@
 .trust-strip strong { font-size: 11.5px; }
 .trust-strip small { font-size: 10px; color: var(--muted); }
 
-/* ---------------- Product card ---------------- */
 .product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -869,7 +866,6 @@
   min-height: 22px;
 }
 
-
 .product-media {
   display: flex;
   align-items: center;
@@ -894,7 +890,7 @@
 .discount-flag {
   position: absolute;
   top: 7px;
-  left: 7px;
+  right: 7px;
   z-index: 2;
   background: var(--danger);
   color: #fff;
@@ -1007,7 +1003,6 @@
   background: linear-gradient(145deg, #fbfcff, #eef3fa);
 }
 
-/* ---------------- Compare tray ---------------- */
 .compare-tray {
   position: fixed;
   right: 20px;
@@ -1075,7 +1070,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* ---------------- Chat ---------------- */
 .chat-fab {
   position: fixed;
   right: 24px;
@@ -1199,7 +1193,6 @@
 .attachment { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; color: var(--brand-2); margin-bottom: 5px; background: var(--brand-soft); padding: 3px 6px; border-radius: 5px; }
 .attachment button { color: var(--danger); display: flex; }
 
-/* ---------------- Filter drawer ---------------- */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -1297,7 +1290,6 @@
   cursor: default;
 }
 
-/* Chat conversation system */
 .chat-msg.system { align-self: center; align-items: center; max-width: 92%; text-align: center; }
 .chat-msg.system .chat-bubble { background: var(--surface-2); border-style: dashed; color: var(--muted); font-size: 10px; }
 .chat-msg.system .chat-from { color: var(--muted-2); }
@@ -1306,7 +1298,6 @@
 .chat-head small.waiting { color: #fbbf24; }
 .chat-closed-note { padding: 6px 12px; font-size: 9px; color: var(--warning); background: var(--warning-soft); border-top: 1px solid var(--line); }
 
-/* Compact footer consistency */
 .compact-footer-brand { display: flex; align-items: center; gap: 10px; }
 .compact-footer-brand .logo-word { font-size: 18px; }
 .compact-footer-links { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -1315,3 +1306,8 @@
 .auth-policy-link a:hover { text-decoration: underline; }
 
 .route-loading { min-height: 60vh; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); }
+
+.header-theme-switch { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line); }
+.header-theme-switch button { width: 25px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.header-theme-switch button:hover { color: var(--brand-2); }
+.header-theme-switch button.active { background: var(--surface); color: var(--brand-2); box-shadow: var(--shadow-xs); }

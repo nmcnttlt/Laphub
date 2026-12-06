@@ -6,6 +6,7 @@ import { EmptyState } from '../components/EmptyState'
 import { Pagination } from '../components/Pagination'
 import { ProductCard } from '../components/ProductCard'
 import { CATEGORY_LABEL, formatPrice } from '../lib/format'
+import { discountOf } from '../lib/product'
 import { FILTER_KEY_LABEL, filterTagLabel, filtersFromParams, filtersToParams } from '../lib/filters'
 import { usePageTitle } from '../lib/hooks'
 import { countActiveFilters, filterProducts, PRICE_MAX, sortProducts, type FilterState, type SortKey } from '../lib/search'
@@ -36,6 +37,7 @@ export function ProductsPage() {
   const navigate = useNavigate()
   const params = new URLSearchParams(location.search)
   const q = params.get('q') ?? ''
+  const promoOnly = params.get('promo') === '1'
   const sort = (params.get('sort') as SortKey) || 'default'
   const page = Math.max(1, Number(params.get('page')) || 1)
   const filters = useMemo(() => filtersFromParams(new URLSearchParams(location.search)), [location.search])
@@ -53,29 +55,31 @@ export function ProductsPage() {
 
   const title = useMemo(() => {
     if (q) return `Kết quả tìm kiếm cho “${q}”`
+    if (promoOnly) return 'Khuyến mãi'
     if (categoryTitle) return categoryTitle
-    if (filters.brands.length === 1) return `Laptop ${brands.find((b) => b.slug === filters.brands[0])?.name ?? filters.brands[0]}`
+    if (filters.brands.length === 1) return `Laptop ${brands.find((b) => b.slug === filters.brands[0])?.name ?? brands[0]}`
     if (countActiveFilters(filters) > 0) return 'Kết quả lọc sản phẩm'
     return 'Tất cả laptop'
-  }, [q, filters, brands, categoryTitle])
+  }, [q, filters, brands, categoryTitle, promoOnly])
 
   usePageTitle(title)
 
   const crumbs = useMemo(() => {
     const items = [{ label: 'Trang chủ', to: '/' }]
     if (q) return [...items, { label: 'Tìm kiếm' }]
+    if (promoOnly) return [...items, { label: 'Khuyến mãi' }]
     if (categoryTitle) return [...items, { label: categoryTitle }]
     if (filters.brands.length === 1) {
       const brand = brands.find((b) => b.slug === filters.brands[0])
       return [...items, { label: 'Thương hiệu', to: '/products' }, { label: brand?.name ?? filters.brands[0] }]
     }
     return [...items, { label: 'Tất cả sản phẩm' }]
-  }, [q, filters, brands, categoryTitle])
+  }, [q, filters, brands, categoryTitle, promoOnly])
 
   const result = useMemo(() => {
-    const list = filterProducts(products, filters, q)
+    const list = filterProducts(products, filters, q).filter((product) => !promoOnly || discountOf(product) > 0)
     return sortProducts(list, sort)
-  }, [products, filters, q, sort])
+  }, [products, filters, q, sort, promoOnly])
 
   const totalPages = Math.max(1, Math.ceil(result.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
@@ -95,6 +99,7 @@ export function ProductsPage() {
   const navigateWith = (nextFilters: FilterState, extra: { sort?: SortKey; page?: number } = {}) => {
     const next = filtersToParams(nextFilters)
     if (q) next.set('q', q)
+    if (promoOnly) next.set('promo', '1')
     const nextSort = extra.sort ?? sort
     if (nextSort !== 'default') next.set('sort', nextSort)
     const nextPage = extra.page ?? 1
@@ -209,9 +214,19 @@ export function ProductsPage() {
           ) : visible.length === 0 ? (
             <EmptyState
               icon={<SearchX size={32} />}
-              title="Không tìm thấy laptop phù hợp với tiêu chí đã chọn"
-              description="Hãy thử bỏ bớt bộ lọc hoặc tìm kiếm với từ khóa khác."
-              action={<button type="button" className="btn btn-primary" onClick={clearAll}><RefreshCw size={15} /> Xóa bộ lọc</button>}
+              title={promoOnly ? 'Chưa có sản phẩm khuyến mãi' : 'Không tìm thấy laptop phù hợp với tiêu chí đã chọn'}
+              description={
+                promoOnly
+                  ? 'Hiện chưa có sản phẩm nào được giảm giá so với giá niêm yết. Khi Admin điều chỉnh giá thấp hơn, sản phẩm sẽ tự động xuất hiện tại đây.'
+                  : 'Hãy thử bỏ bớt bộ lọc hoặc tìm kiếm với từ khóa khác.'
+              }
+              action={
+                promoOnly ? (
+                  <button type="button" className="btn btn-primary" onClick={() => navigate('/products')}>Xem tất cả laptop</button>
+                ) : (
+                  <button type="button" className="btn btn-primary" onClick={clearAll}><RefreshCw size={15} /> Xóa bộ lọc</button>
+                )
+              }
             />
           ) : (
             <>

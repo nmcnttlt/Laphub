@@ -5,6 +5,7 @@ import { CompactFooter } from '../components/Footer'
 import { CompactHeader } from '../components/Header'
 import { ToastHost } from '../components/ToastHost'
 import { isEmailValid, isPhoneValid } from '../lib/format'
+import { sendOtpEmail } from '../lib/emailService'
 import { usePageTitle } from '../lib/hooks'
 import { useApp } from '../store/AppContext'
 
@@ -31,30 +32,25 @@ export function AuthPage() {
     setForgot(0)
   }, [params])
 
-  // Login
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [candidates, setCandidates] = useState<string[]>([])
   const [pendingLogin, setPendingLogin] = useState({ email: '', password: '' })
 
-  // Register
   const [username, setUsername] = useState('')
-  const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [regEmail, setRegEmail] = useState('')
   const [regPassword, setRegPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [terms, setTerms] = useState(false)
   const [regErrors, setRegErrors] = useState<Record<string, string>>({})
-  const [registration, setRegistration] = useState<{ userId: string; otp: string; email: string } | null>(null)
+  const [registration, setRegistration] = useState<{ userId: string; email: string } | null>(null)
   const [otpInput, setOtpInput] = useState('')
   const [otpError, setOtpError] = useState('')
   const [resendCountdown, setResendCountdown] = useState(0)
 
-  // Forgot password
   const [resetEmail, setResetEmail] = useState('')
-  const [resetUsername, setResetUsername] = useState('')
   const [otp, setOtp] = useState('')
   const [generatedOtp, setGeneratedOtp] = useState('')
   const [otpErrorForgot, setOtpErrorForgot] = useState('')
@@ -119,35 +115,33 @@ export function AuthPage() {
     finishLogin(email.trim().toLowerCase(), password)
   }
 
-  const submitRegister = (event: FormEvent) => {
+  const submitRegister = async (event: FormEvent) => {
     event.preventDefault()
     const errors: Record<string, string> = {}
     if (!USERNAME_RE.test(username.trim())) errors.username = 'Username 3–20 ký tự, chỉ gồm chữ, số, dấu chấm hoặc gạch dưới.'
     if (RESERVED_USERNAMES.includes(username.trim().toLowerCase())) errors.username = 'Username này dành riêng cho hệ thống.'
     if (!isEmailValid(regEmail)) errors.email = 'Email chưa đúng định dạng.'
-    if (fullName.trim() && !/^[\p{L}\s.'-]{2,50}$/u.test(fullName.trim())) errors.fullName = 'Họ tên từ 2 – 50 ký tự, không chứa số.'
     if (phone.trim() && !isPhoneValid(phone)) errors.phone = 'Số điện thoại chưa đúng định dạng Việt Nam.'
     if (!PASSWORD_RE.test(regPassword)) errors.password = 'Mật khẩu tối thiểu 8 ký tự, gồm chữ thường, chữ hoa, số và ký tự đặc biệt.'
     if (confirmPassword !== regPassword) errors.confirm = 'Xác nhận mật khẩu chưa trùng khớp.'
     if (!terms) errors.terms = 'Bạn cần đồng ý với điều khoản sử dụng.'
     setRegErrors(errors)
     if (Object.keys(errors).length) return
-    const result = register({
+    const result = await register({
       username: username.trim(),
       email: regEmail,
       password: regPassword,
-      fullName: fullName.trim(),
       phone: phone.trim(),
     })
-    if (!result.ok || !result.userId || !result.otp) {
-      setRegErrors({ email: result.message })
+    if (!result.ok || !result.userId) {
+      setRegErrors({ [result.field ?? 'email']: result.message })
       return
     }
-    setRegistration({ userId: result.userId, otp: result.otp, email: regEmail.trim().toLowerCase() })
+    setRegistration({ userId: result.userId, email: regEmail.trim().toLowerCase() })
     setOtpInput('')
     setOtpError('')
     setResendCountdown(60)
-    toast('Tài khoản đã được tạo ở trạng thái chờ xác minh email.', 'info')
+    toast(result.message, 'success')
   }
 
   const submitRegistrationOtp = () => {
@@ -165,33 +159,37 @@ export function AuthPage() {
     navigate('/setup-address')
   }
 
-  const resendOtp = () => {
+  const resendOtp = async () => {
     if (!registration) return
-    const result = resendRegistrationOtp(registration.userId)
-    if (!result.ok || !result.otp) {
+    const result = await resendRegistrationOtp(registration.userId)
+    if (!result.ok) {
       toast(result.message, 'error')
       return
     }
-    setRegistration({ ...registration, otp: result.otp })
     setOtpInput('')
     setOtpError('')
     setResendCountdown(60)
-    toast(`Mã OTP mới: ${result.otp}`, 'info')
+    toast(result.message, 'success')
   }
 
-  const sendOtp = () => {
+  const sendOtp = async () => {
     if (!isEmailValid(resetEmail)) {
       setResetError('Vui lòng nhập email đã đăng ký hợp lệ.')
       return
     }
     const code = String(Math.floor(100000 + Math.random() * 900000))
+    const delivery = await sendOtpEmail(resetEmail, code, 'PASSWORD_RESET')
+    if (!delivery.ok) {
+      setResetError(delivery.message)
+      return
+    }
     setGeneratedOtp(code)
     setOtp('')
     setOtpErrorForgot('')
     setResetError('')
     setForgot(2)
     setCountdown(60)
-    toast(`Mã OTP mô phỏng của bạn là ${code}.`, 'info')
+    toast(delivery.message, 'success')
   }
 
   const verifyOtp = () => {
@@ -216,7 +214,7 @@ export function AuthPage() {
       setResetError('Xác nhận mật khẩu mới chưa trùng khớp.')
       return
     }
-    const result = resetPassword(resetEmail, newPassword, resetUsername.trim() || undefined)
+    const result = resetPassword(resetEmail, newPassword)
     if (!result.ok) {
       setResetError(result.message)
       return
@@ -238,8 +236,7 @@ export function AuthPage() {
             <div className="forgot-panel otp-step">
               <span className="eyebrow"><ShieldCheck size={13} /> Xác minh email (1/3)</span>
               <h1>Nhập mã OTP đăng ký</h1>
-              <p>Mã OTP 6 số đã được gửi tới <strong>{registration.email}</strong>. Tài khoản chỉ được kích hoạt sau khi xác minh thành công.</p>
-              <div className="demo-otp">Mã OTP mô phỏng: <strong>{registration.otp}</strong></div>
+              <p>Mã xác minh 6 số đã được gửi tới <strong>{registration.email}</strong>. Tài khoản chỉ được kích hoạt sau khi xác minh thành công.</p>
               {otpError && <div className="form-alert">{otpError}</div>}
               <label className="field">
                 <span>Mã xác thực (OTP 6 số) *</span>
@@ -308,7 +305,7 @@ export function AuthPage() {
                 <form className="auth-form" onSubmit={submitRegister}>
                   <div className="auth-intro">
                     <h1>Tạo tài khoản thành viên LapHub</h1>
-                    <p>Đăng ký bằng username, email và mật khẩu. Họ tên, số điện thoại có thể bổ sung sau.</p>
+                    <p>Đăng ký bằng username, email và mật khẩu. Số điện thoại có thể bổ sung sau.</p>
                   </div>
                   <label className={`field ${regErrors.username ? 'has-error' : ''}`}>
                     <span>Username *</span>
@@ -320,18 +317,11 @@ export function AuthPage() {
                     <div className="input-icon"><Mail size={16} /><input value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="tenban@gmail.com" autoComplete="email" /></div>
                     {regErrors.email && <em>{regErrors.email}</em>}
                   </label>
-                  <div className="form-row two">
-                    <label className={`field ${regErrors.fullName ? 'has-error' : ''}`}>
-                      <span>Họ và tên (tùy chọn)</span>
-                      <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nguyễn Văn A" autoComplete="name" />
-                      {regErrors.fullName && <em>{regErrors.fullName}</em>}
-                    </label>
-                    <label className={`field ${regErrors.phone ? 'has-error' : ''}`}>
-                      <span>Số điện thoại (tùy chọn)</span>
-                      <div className="input-icon"><Phone size={16} /><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0901 234 567" inputMode="tel" autoComplete="tel" /></div>
-                      {regErrors.phone && <em>{regErrors.phone}</em>}
-                    </label>
-                  </div>
+                  <label className={`field ${regErrors.phone ? 'has-error' : ''}`}>
+                    <span>Số điện thoại (tùy chọn)</span>
+                    <div className="input-icon"><Phone size={16} /><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0901 234 567" inputMode="tel" autoComplete="tel" /></div>
+                    {regErrors.phone && <em>{regErrors.phone}</em>}
+                  </label>
                   <label className={`field ${regErrors.password ? 'has-error' : ''}`}>
                     <span>Mật khẩu *</span>
                     <div className="input-icon">
@@ -361,11 +351,6 @@ export function AuthPage() {
                 </form>
               )}
 
-              <div className="demo-accounts">
-                <span><ShieldCheck size={14} /> Tài khoản dùng thử</span>
-                <button type="button" onClick={() => { setEmail('customer@laphub.vn'); setPassword('Customer@123'); switchTab('login') }}>Khách hàng</button>
-                <button type="button" onClick={() => { setEmail('nmcntt.hcmus@gmail.com'); setPassword('Admin@12345'); switchTab('login') }}>Quản trị</button>
-              </div>
             </>
           ) : (
             <div className="forgot-panel">
@@ -387,7 +372,7 @@ export function AuthPage() {
                 <>
                   <span className="eyebrow">Xác thực OTP (2/3)</span>
                   <h1>Nhập mã xác thực</h1>
-                  <p>Mã OTP 6 số đã được gửi tới <strong>{resetEmail}</strong>. <em className="demo-otp">Mã mô phỏng: <strong>{generatedOtp}</strong></em></p>
+                  <p>Mã xác minh 6 số đã được gửi tới <strong>{resetEmail}</strong>. Vui lòng kiểm tra hộp thư.</p>
                   {otpErrorForgot && <div className="form-alert">{otpErrorForgot}</div>}
                   <label className="field">
                     <span>Mã xác thực (OTP 6 số) *</span>
@@ -411,10 +396,6 @@ export function AuthPage() {
                   <h1>Mật khẩu mới</h1>
                   <p>Xác thực thành công. Nhập mật khẩu mới cho tài khoản <strong>{resetEmail}</strong>.</p>
                   {resetError && <div className="form-alert">{resetError}</div>}
-                  <label className="field">
-                    <span>Username (nếu email có nhiều tài khoản)</span>
-                    <input value={resetUsername} onChange={(e) => setResetUsername(e.target.value)} placeholder="violet01" />
-                  </label>
                   <label className="field">
                     <span>Mật khẩu mới *</span>
                     <div className="input-icon"><Lock size={16} /><input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••" /></div>

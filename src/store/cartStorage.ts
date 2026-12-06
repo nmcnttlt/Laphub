@@ -78,7 +78,7 @@ export function saveGuestCart(items: CartItem[]): void {
   try {
     localStorage.setItem(GUEST_CART_KEY, JSON.stringify(serialize(items)))
   } catch {
-    /* ignore */
+
   }
 }
 
@@ -86,7 +86,7 @@ export function clearGuestCart(): void {
   try {
     localStorage.removeItem(GUEST_CART_KEY)
   } catch {
-    /* ignore */
+
   }
 }
 
@@ -104,7 +104,7 @@ export function saveAccountCart(userId: string, items: CartItem[]): void {
     }
     localStorage.setItem(ACCOUNT_CART_PREFIX + userId, JSON.stringify(serialize(items)))
   } catch {
-    /* ignore */
+
   }
 }
 

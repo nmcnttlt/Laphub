@@ -94,7 +94,6 @@ export function productOriginalPrice(product: Product): number | null {
 export function variantStock(product: Product, variant: Variant): number {
   if ((variant.status ?? 'ACTIVE') !== 'ACTIVE') return 0
   if (typeof variant.stock === 'number') return Math.max(0, variant.stock)
-  // Fallback for data that has not been normalized with per-variant stock.
   if (product.stock === 0) return 0
   if (product.variants.length === 1) return product.stock
   const idx = product.variants.findIndex((v) => v.id === variant.id)
@@ -175,7 +174,6 @@ export function filterProducts(products: Product[], f: FilterState, query = ''):
       if (!ok) return false
     }
 
-    // Config filters must be satisfied by the same variant.
     const configActive = f.rams.length > 0 || f.storages.length > 0 || f.priceMin > 0 || f.priceMax < PRICE_MAX
     const matchingVariants = p.variants.filter((v) => {
       if (f.rams.length && !f.rams.includes(v.ramGB)) return false

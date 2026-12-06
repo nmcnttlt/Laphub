@@ -71,6 +71,7 @@ const KEYS = {
   notifications: PREFIX + 'notifications',
   reviews: PREFIX + 'reviews',
   stock: PREFIX + 'stock',
+  priceOverrides: PREFIX + 'priceOverrides',
   statuses: PREFIX + 'statuses',
   variantStatuses: PREFIX + 'variantStatuses',
   brands: PREFIX + 'brands',
@@ -98,9 +99,11 @@ export function load<T>(key: keyof typeof KEYS, fallback: T): T {
 
 export function save<T>(key: keyof typeof KEYS, value: T): void {
   try {
-    localStorage.setItem(KEYS[key], JSON.stringify(value))
+    const serialized = JSON.stringify(value)
+    if (localStorage.getItem(KEYS[key]) === serialized) return
+    localStorage.setItem(KEYS[key], serialized)
   } catch {
-    /* ignore quota errors */
+
   }
 }
 
@@ -108,7 +111,7 @@ export function clearKey(key: keyof typeof KEYS): void {
   try {
     localStorage.removeItem(KEYS[key])
   } catch {
-    /* ignore */
+
   }
 }
 
@@ -174,8 +177,34 @@ export function makeOrderItem(item: CartItem): OrderItem {
   }
 }
 
+const CATALOG_IMAGE_BY_SLUG = new Map(PRODUCTS.map((product) => [product.slug, product.images[0]]))
+const CATALOG_IMAGE_BY_ID = new Map(PRODUCTS.map((product) => [product.id, product.images[0]]))
+
+export const PRODUCT_IMAGE_FALLBACK = '/images/product-placeholder.svg'
+
+export function normalizeOrderItemImage(item: OrderItem): string {
+  return CATALOG_IMAGE_BY_SLUG.get(item.slug) ?? CATALOG_IMAGE_BY_ID.get(item.productId) ?? item.productImage ?? PRODUCT_IMAGE_FALLBACK
+}
+
+export function normalizeOrder(order: Order): Order {
+  return {
+    ...order,
+    items: order.items.map((item) => ({ ...item, productImage: normalizeOrderItemImage(item) })),
+  }
+}
+
+const LEGACY_TEST_ORDER_IDS = new Set(['o-ui-check'])
+const LEGACY_TEST_ORDER_CODES = new Set(['LH20261205-9999'])
+
+export function isLegacyTestOrder(order: Order): boolean {
+  return LEGACY_TEST_ORDER_IDS.has(order.id) || LEGACY_TEST_ORDER_CODES.has(order.code)
+}
+
+export function normalizeOrders(orders: Order[]): Order[] {
+  return orders.filter((order) => !isLegacyTestOrder(order)).map(normalizeOrder)
+}
+
 export function makeSeedOrders(_products: Product[]): Order[] {
-  // First deployment: the store starts with no order history.
   return []
 }
 
@@ -185,11 +214,11 @@ export function makeSeedUsers(): User[] {
     {
       id: 'u-admin',
       username: 'admin',
-      email: 'nmcntt.hcmus@gmail.com',
+      email: 'admin@laphub.vn',
       phone: '0900000000',
       passwordHash: hashPassword(adminPassword),
       role: 'ADMIN',
-      fullName: 'Quản trị LapHub',
+      fullName: 'admin',
       addresses: [],
       createdAt: '2026-01-01T00:00:00.000Z',
       status: 'ACTIVE',
@@ -197,32 +226,22 @@ export function makeSeedUsers(): User[] {
     },
     {
       id: 'u-demo',
-      username: 'customer',
+      username: 'Violetta',
       email: 'customer@laphub.vn',
-      phone: '0901234567',
+      phone: '0123456789',
       passwordHash: hashPassword('Customer@123'),
       role: 'CUSTOMER',
-      fullName: 'Trần Quốc Đại',
+      fullName: 'Violetta',
       addresses: [
         {
-          id: 'addr-1',
-          recipientName: 'Trần Quốc Đại',
-          phoneNumber: '0901234567',
-          province: 'TP. Hồ Chí Minh',
-          district: 'Quận 5',
-          ward: 'Phường 4',
-          streetAddress: '123 Nguyễn Văn Cừ',
+          id: 'addr-violetta',
+          recipientName: 'Violetta',
+          phoneNumber: '0123456789',
+          province: 'Thiên hà Milky Way',
+          district: '',
+          ward: 'Hệ Mặt Trời',
+          streetAddress: 'Sao Hỏa',
           isDefault: true,
-        },
-        {
-          id: 'addr-2',
-          recipientName: 'Trần Quốc Đại',
-          phoneNumber: '+84912345678',
-          province: 'Bình Dương',
-          district: 'TP. Dĩ An',
-          ward: 'Phường Đông Hòa',
-          streetAddress: 'KTX Khu B ĐHQG-HCM',
-          isDefault: false,
         },
       ],
       createdAt: '2026-02-01T00:00:00.000Z',
@@ -233,10 +252,8 @@ export function makeSeedUsers(): User[] {
 }
 
 export function makeSeedNotifications(): NotificationItem[] {
-  // First deployment: notification center starts empty.
   return []
 }
-
 
 const HISTORY_RESET_KEY = PREFIX + 'history-reset-first-deploy-2026-11-25'
 try {
@@ -246,10 +263,9 @@ try {
     }
     localStorage.setItem(HISTORY_RESET_KEY, '1')
   }
-  // Legacy flat chat store is no longer used after the conversation refactor.
   localStorage.removeItem(PREFIX + 'chat')
 } catch {
-  /* storage unavailable */
+
 }
 
 const SALES_RESET_KEY = PREFIX + 'sales-reset-stock-100-2026-12-01'
@@ -261,7 +277,7 @@ try {
     localStorage.setItem(SALES_RESET_KEY, '1')
   }
 } catch {
-  /* storage unavailable */
+
 }
 
 const REMOVE_ACCOUNT_KEY = PREFIX + 'remove-account-dtrancgpt-2026-12-01'
@@ -320,5 +336,5 @@ try {
     localStorage.setItem(REMOVE_ACCOUNT_KEY, '1')
   }
 } catch {
-  /* storage unavailable */
+
 }
