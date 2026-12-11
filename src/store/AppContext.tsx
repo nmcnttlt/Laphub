@@ -196,7 +196,7 @@ interface AppContextValue {
   logout: () => void
   updateProfile: (username: string, phone: string) => { ok: boolean; message: string; field?: 'username' | 'phone' }
   changePassword: (current: string, next: string) => { ok: boolean; message: string }
-  resetPassword: (email: string, next: string) => { ok: boolean; message: string }
+  applyPasswordReset: (userId: string, newPassword: string) => void
   startEmailChange: (newEmail: string) => Promise<EmailChangeStart>
   confirmEmailChange: (oldOtp: string, newOtp: string) => { ok: boolean; message: string }
   requestAccountDeletionOtp: () => Promise<{ ok: boolean; message: string }>
@@ -1187,22 +1187,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [user, updateUser],
   )
 
-  const resetPassword = useCallback(
-    (email: string, next: string) => {
-      const targetEmail = normalizeEmail(email)
-      const matches = users.filter((u) => normalizeEmail(u.email) === targetEmail && isCompletedAccount(u))
-      const found = matches.find((u) => u.status === 'ACTIVE') ?? matches[0]
-      if (!found) return { ok: false, message: 'Không thể đặt lại mật khẩu với thông tin đã cung cấp.' }
-      if (!STRONG_PASSWORD_RE.test(next)) return { ok: false, message: 'Mật khẩu mới chưa đáp ứng chính sách bảo mật.' }
-      updateUser(found.id, (u) => ({ ...u, passwordHash: hashPassword(next) }))
-      if (found.id === userId) {
+  const applyPasswordReset = useCallback(
+    (targetUserId: string, next: string) => {
+      updateUser(targetUserId, (u) => ({ ...u, passwordHash: hashPassword(next) }))
+      if (targetUserId === userId) {
         setUserId(null)
         save('session', null)
         save('userId', null)
       }
-      return { ok: true, message: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.' }
     },
-    [userId, users, updateUser],
+    [updateUser, userId],
   )
 
   const startEmailChange = useCallback(
@@ -2548,7 +2542,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logout,
     updateProfile,
     changePassword,
-    resetPassword,
+    applyPasswordReset,
     startEmailChange,
     confirmEmailChange,
     requestAccountDeletionOtp,

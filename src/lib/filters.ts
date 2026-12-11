@@ -10,6 +10,7 @@ export const FILTER_PARAM_KEYS: Record<string, keyof FilterState> = {
   ram: 'rams',
   storage: 'storages',
   avail: 'availability',
+  os: 'oses',
   screen: 'screenSizes',
   res: 'resolutions',
   refresh: 'refreshRates',
@@ -25,7 +26,7 @@ export const FILTER_PARAM_KEYS: Record<string, keyof FilterState> = {
 const ARRAY_KEYS = Object.entries(FILTER_PARAM_KEYS)
 
 export function filtersFromParams(params: URLSearchParams): FilterState {
-  const filters: FilterState = { ...emptyFilters, brands: [], categories: [], cpus: [], gpus: [], rams: [], storages: [], availability: [], screenSizes: [], resolutions: [], refreshRates: [], panels: [], touches: [], colors: [], weights: [], batteries: [], materials: [], ports: [] }
+  const filters: FilterState = { ...emptyFilters, brands: [], categories: [], cpus: [], gpus: [], rams: [], storages: [], availability: [], oses: [], screenSizes: [], resolutions: [], refreshRates: [], panels: [], touches: [], colors: [], weights: [], batteries: [], materials: [], ports: [] }
   for (const [param, key] of ARRAY_KEYS) {
     const values = params.getAll(param)
     if (!values.length) continue
@@ -87,6 +88,7 @@ export const FILTER_KEY_LABEL: Partial<Record<keyof FilterState, string>> = {
   rams: 'RAM',
   storages: 'Ổ cứng',
   availability: 'Tình trạng',
+  oses: 'Hệ điều hành',
   screenSizes: 'Kích thước',
   resolutions: 'Độ phân giải',
   refreshRates: 'Tần số quét',

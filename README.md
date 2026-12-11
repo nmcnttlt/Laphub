@@ -37,6 +37,7 @@ npm run preview
 ### Khách hàng
 
 - Trang chủ, thương hiệu nổi bật, rail Khuyến mãi và 3 nhóm danh mục: Gaming, Học tập - Văn phòng, Workstation.
+- Quiz tư vấn nhu cầu ở góc phải thanh danh mục: 5 câu hỏi về mục đích, ngân sách, ưu tiên, kích thước màn hình và hệ điều hành; tự tạo bộ lọc và chuyển tới danh sách laptop phù hợp.
 - Danh sách sản phẩm: tìm kiếm, sắp xếp, phân trang, bộ lọc cơ bản và nâng cao, skeleton/empty state.
 - Chi tiết sản phẩm: gallery, lightbox, cấu hình theo tech-specs, tồn kho, thông số kỹ thuật, đánh giá, sản phẩm tương tự.
 - Giá niêm yết, giá khuyến mãi, % giảm và tự động đưa sản phẩm vào danh mục Khuyến mãi khi Admin điều chỉnh giá.
@@ -48,7 +49,7 @@ npm run preview
   - Đăng nhập bằng email + mật khẩu.
   - Username có thể trùng; email và số điện thoại chỉ bị giữ sau khi tài khoản xác minh thành công.
   - Đổi username, số điện thoại, email, mật khẩu.
-  - Quên mật khẩu bằng OTP email.
+  - Quên mật khẩu bằng username + OTP email; OTP do server sinh, lưu dạng SHA-256 có salt, xác minh xong trả reset link dùng một lần.
   - Sổ địa chỉ, đơn hàng, hủy đơn, đánh giá, xóa tài khoản bằng OTP.
 - Live chat: mỗi khách một hội thoại; trạng thái Đang mở / Đã phân công / Đã đóng.
 - Cookie Policy, Light / Dark theme.

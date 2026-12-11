@@ -24,7 +24,7 @@ function clone(f: FilterState): FilterState {
   return {
     ...f,
     brands: [...f.brands], categories: [...f.categories], cpus: [...f.cpus], gpus: [...f.gpus],
-    rams: [...f.rams], storages: [...f.storages], availability: [...f.availability],
+    rams: [...f.rams], storages: [...f.storages], availability: [...f.availability], oses: [...f.oses],
     screenSizes: [...f.screenSizes], resolutions: [...f.resolutions], refreshRates: [...f.refreshRates],
     panels: [...f.panels], touches: [...f.touches], colors: [...f.colors], weights: [...f.weights],
     batteries: [...f.batteries], materials: [...f.materials], ports: [...f.ports],

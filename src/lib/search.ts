@@ -11,6 +11,7 @@ export interface FilterState {
   priceMin: number
   priceMax: number
   availability: string[]
+  oses: string[]
   screenSizes: string[]
   resolutions: string[]
   refreshRates: string[]
@@ -35,6 +36,7 @@ export const emptyFilters: FilterState = {
   priceMin: 0,
   priceMax: PRICE_MAX,
   availability: [],
+  oses: [],
   screenSizes: [],
   resolutions: [],
   refreshRates: [],
@@ -173,6 +175,7 @@ export function filterProducts(products: Product[], f: FilterState, query = ''):
       const ok = f.availability.some((a) => (a === 'Còn hàng' ? state === 'in' || state === 'low' : state === 'preorder'))
       if (!ok) return false
     }
+    if (f.oses.length && !includesAny(p.os, f.oses)) return false
 
     const configActive = f.rams.length > 0 || f.storages.length > 0 || f.priceMin > 0 || f.priceMax < PRICE_MAX
     const matchingVariants = p.variants.filter((v) => {

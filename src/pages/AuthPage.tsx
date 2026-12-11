@@ -5,7 +5,7 @@ import { CompactFooter } from '../components/Footer'
 import { CompactHeader } from '../components/Header'
 import { ToastHost } from '../components/ToastHost'
 import { isEmailValid, isPhoneValid } from '../lib/format'
-import { sendOtpEmail } from '../lib/emailService'
+import { completePasswordReset, requestResetOtp, verifyResetOtp } from '../lib/passwordResetService'
 import { usePageTitle } from '../lib/hooks'
 import { useApp } from '../store/AppContext'
 
@@ -17,7 +17,7 @@ const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
 const RESERVED_USERNAMES = ['admin', 'administrator', 'support', 'system', 'api']
 
 export function AuthPage() {
-  const { login, register, verifyRegistration, resendRegistrationOtp, resetPassword, toast } = useApp()
+  const { login, register, verifyRegistration, resendRegistrationOtp, applyPasswordReset, toast } = useApp()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const returnUrl = params.get('returnUrl') || ''
@@ -26,11 +26,6 @@ export function AuthPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   usePageTitle(tab === 'register' ? 'Đăng ký' : 'Đăng nhập')
-
-  useEffect(() => {
-    setTab(params.get('tab') === 'register' ? 'register' : 'login')
-    setForgot(0)
-  }, [params])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -50,14 +45,27 @@ export function AuthPage() {
   const [otpError, setOtpError] = useState('')
   const [resendCountdown, setResendCountdown] = useState(0)
 
-  const [resetEmail, setResetEmail] = useState('')
+  const [resetUsername, setResetUsername] = useState('')
+  const [resetToken, setResetToken] = useState<string | null>(null)
+  const [resetAccountEmail, setResetAccountEmail] = useState('')
   const [otp, setOtp] = useState('')
-  const [generatedOtp, setGeneratedOtp] = useState('')
   const [otpErrorForgot, setOtpErrorForgot] = useState('')
   const [countdown, setCountdown] = useState(0)
   const [newPassword, setNewPassword] = useState('')
   const [newConfirm, setNewConfirm] = useState('')
   const [resetError, setResetError] = useState('')
+
+  useEffect(() => {
+    const token = params.get('resetToken')
+    if (token) {
+      setResetToken(token)
+      setResetUsername(params.get('resetUsername') ?? '')
+      setForgot(3)
+      return
+    }
+    setTab(params.get('tab') === 'register' ? 'register' : 'login')
+    setForgot(0)
+  }, [params])
 
   useEffect(() => {
     if (countdown <= 0) return
@@ -76,6 +84,8 @@ export function AuthPage() {
     setRegistration(null)
     const nextParams = new URLSearchParams(params)
     nextParams.set('tab', next)
+    nextParams.delete('resetToken')
+    nextParams.delete('resetUsername')
     setParams(nextParams, { replace: true })
     setForgot(0)
     setLoginError('')
@@ -173,39 +183,41 @@ export function AuthPage() {
   }
 
   const sendOtp = async () => {
-    if (!isEmailValid(resetEmail)) {
-      setResetError('Vui lòng nhập email đã đăng ký hợp lệ.')
+    if (!resetUsername.trim()) {
+      setResetError('Vui lòng nhập username.')
       return
     }
-    const code = String(Math.floor(100000 + Math.random() * 900000))
-    const delivery = await sendOtpEmail(resetEmail, code, 'PASSWORD_RESET')
-    if (!delivery.ok) {
-      setResetError(delivery.message)
+    const result = await requestResetOtp(resetUsername.trim())
+    if (!result.ok) {
+      setResetError(result.message)
       return
     }
-    setGeneratedOtp(code)
     setOtp('')
     setOtpErrorForgot('')
     setResetError('')
     setForgot(2)
     setCountdown(60)
-    toast(delivery.message, 'success')
+    toast(result.message, 'success')
   }
 
-  const verifyOtp = () => {
+  const verifyOtp = async () => {
     if (otp.length !== 6) {
       setOtpErrorForgot('Mã OTP phải gồm 6 chữ số.')
       return
     }
-    if (otp !== generatedOtp) {
-      setOtpErrorForgot('Mã OTP không chính xác. Vui lòng kiểm tra lại.')
+    const result = await verifyResetOtp(resetUsername.trim(), otp)
+    if (!result.ok || !result.resetToken) {
+      setOtpErrorForgot(result.message)
       return
     }
-    setForgot(3)
+    setResetToken(result.resetToken)
+    setResetAccountEmail(result.email ?? '')
     setOtpErrorForgot('')
+    setForgot(3)
+    navigate(`/auth?resetToken=${result.resetToken}&resetUsername=${encodeURIComponent(result.username ?? resetUsername.trim())}`, { replace: true })
   }
 
-  const finishReset = () => {
+  const finishReset = async () => {
     if (!PASSWORD_RE.test(newPassword)) {
       setResetError('Mật khẩu mới tối thiểu 8 ký tự, gồm chữ thường, chữ hoa, số và ký tự đặc biệt.')
       return
@@ -214,16 +226,23 @@ export function AuthPage() {
       setResetError('Xác nhận mật khẩu mới chưa trùng khớp.')
       return
     }
-    const result = resetPassword(resetEmail, newPassword)
-    if (!result.ok) {
+    if (!resetToken) {
+      setResetError('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.')
+      return
+    }
+    const result = await completePasswordReset(resetToken, newPassword)
+    if (!result.ok || !result.userId) {
       setResetError(result.message)
       return
     }
+    applyPasswordReset(result.userId, newPassword)
     toast(result.message, 'success')
+    setResetToken(null)
     setForgot(0)
     setNewPassword('')
     setNewConfirm('')
-    setEmail(resetEmail)
+    setEmail(result.email ?? resetAccountEmail)
+    setPassword('')
     switchTab('login')
   }
 
@@ -294,7 +313,7 @@ export function AuthPage() {
                       </label>
                       <div className="auth-options">
                         <span className="muted small-note">Phiên đăng nhập có hiệu lực tối đa 7 ngày</span>
-                        <button type="button" className="text-link" onClick={() => { setForgot(1); setResetEmail(email); setResetError('') }}>Quên mật khẩu?</button>
+                        <button type="button" className="text-link" onClick={() => { setForgot(1); setResetUsername(''); setResetToken(null); setResetError('') }}>Quên mật khẩu?</button>
                       </div>
                       <button type="submit" className="btn btn-primary auth-submit">Đăng nhập</button>
                     </>
@@ -359,11 +378,11 @@ export function AuthPage() {
                 <>
                   <span className="eyebrow">Khôi phục mật khẩu (1/3)</span>
                   <h1>Quên mật khẩu</h1>
-                  <p>Nhập email đã đăng ký để nhận mã xác thực đặt lại mật khẩu.</p>
+                  <p>Nhập username để nhận mã xác thực đặt lại mật khẩu.</p>
                   {resetError && <div className="form-alert">{resetError}</div>}
                   <label className="field">
-                    <span>Email đăng ký *</span>
-                    <div className="input-icon"><Mail size={16} /><input value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} placeholder="tenban@gmail.com" /></div>
+                    <span>Username *</span>
+                    <div className="input-icon"><UserRound size={16} /><input value={resetUsername} onChange={(e) => setResetUsername(e.target.value)} placeholder="violet01" autoComplete="username" /></div>
                   </label>
                   <button type="button" className="btn btn-primary auth-submit" onClick={sendOtp}>Gửi mã xác thực</button>
                 </>
@@ -372,7 +391,7 @@ export function AuthPage() {
                 <>
                   <span className="eyebrow">Xác thực OTP (2/3)</span>
                   <h1>Nhập mã xác thực</h1>
-                  <p>Mã xác minh 6 số đã được gửi tới <strong>{resetEmail}</strong>. Vui lòng kiểm tra hộp thư.</p>
+                  <p>Nếu username tồn tại, mã xác minh đã được gửi tới email đăng ký của tài khoản đó. Vui lòng kiểm tra hộp thư.</p>
                   {otpErrorForgot && <div className="form-alert">{otpErrorForgot}</div>}
                   <label className="field">
                     <span>Mã xác thực (OTP 6 số) *</span>
@@ -387,14 +406,14 @@ export function AuthPage() {
                   </label>
                   <button type="button" className="btn btn-primary auth-submit" onClick={verifyOtp}>Xác nhận mã OTP</button>
                   <button type="button" className="resend-btn" disabled={countdown > 0} onClick={sendOtp}>{countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại mã OTP'}</button>
-                  <button type="button" className="back-link" onClick={() => setForgot(1)}><ArrowLeft size={14} /> Nhập lại email</button>
+                  <button type="button" className="back-link" onClick={() => setForgot(1)}><ArrowLeft size={14} /> Nhập lại username</button>
                 </>
               )}
               {forgot === 3 && (
                 <>
                   <span className="eyebrow">Đặt lại mật khẩu (3/3)</span>
                   <h1>Mật khẩu mới</h1>
-                  <p>Xác thực thành công. Nhập mật khẩu mới cho tài khoản <strong>{resetEmail}</strong>.</p>
+                  <p>Xác thực thành công. Nhập mật khẩu mới cho tài khoản <strong>{resetUsername}</strong>.</p>
                   {resetError && <div className="form-alert">{resetError}</div>}
                   <label className="field">
                     <span>Mật khẩu mới *</span>

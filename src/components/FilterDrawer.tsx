@@ -31,6 +31,7 @@ function cloneFilters(f: FilterState): FilterState {
     rams: [...f.rams],
     storages: [...f.storages],
     availability: [...f.availability],
+    oses: [...f.oses],
     screenSizes: [...f.screenSizes],
     resolutions: [...f.resolutions],
     refreshRates: [...f.refreshRates],

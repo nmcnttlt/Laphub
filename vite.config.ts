@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -18,6 +19,46 @@ function sharedApiPlugin(env: Record<string, string>): Plugin {
     { base: '/api/invitations', file: path.join(dataDir, 'invitations.json') },
     { base: '/api/notifications', file: path.join(dataDir, 'notifications.json') },
   ]
+  const usersFile = path.join(dataDir, 'users.json')
+  const resetChallenges = new Map<
+    string,
+    { userId: string; username: string; email: string; salt: string; codeHash: string; expiresAt: number; attempts: number; lastSentAt: number }
+  >()
+  const resetTokens = new Map<string, { userId: string; username: string; email: string; expiresAt: number }>()
+  const normalizeUsername = (value: string) => value.trim().toLowerCase()
+  const hashPassword = (password: string) => {
+    let h1 = 0x811c9dc5
+    let h2 = 0x1000193
+    const salted = `laphub::${password}`
+    for (let i = 0; i < salted.length; i++) {
+      h1 ^= salted.charCodeAt(i)
+      h1 = Math.imul(h1, 0x01000193)
+      h2 ^= salted.charCodeAt(i) + i
+      h2 = Math.imul(h2, 0x85ebca6b)
+    }
+    return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')
+  }
+  const hashOtp = (salt: string, code: string) => crypto.createHash('sha256').update(`${salt}:${code}`).digest('hex')
+  const findResetUser = (username: string) => {
+    const target = normalizeUsername(username)
+    if (!target) return null
+    const users = readCollection(usersFile) as Record<string, unknown>[]
+    return (
+      users
+        .filter(
+          (user) =>
+            normalizeUsername(String(user.username ?? '')) === target &&
+            user.status !== 'DELETED' &&
+            user.status !== 'PENDING_VERIFICATION',
+        )
+        .sort((a, b) => {
+          const time = (item: Record<string, unknown>) =>
+            Date.parse(String(item.updatedAt ?? item.lastLoginAt ?? item.createdAt ?? '')) || 0
+          return time(b) - time(a)
+        })[0] ?? null
+    )
+  }
+  const PASSWORD_POLICY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
 
   const readCollection = (collectionFile: string): SharedRecord[] => {
     try {
@@ -285,6 +326,144 @@ function sharedApiPlugin(env: Record<string, string>): Plugin {
 
   const middleware = async (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
+    const resetGenericMessage = 'Nếu username tồn tại, mã xác minh đã được gửi tới email đăng ký.'
+
+    if (url.pathname === '/api/auth/request-reset-otp') {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { ok: false, message: 'Method not allowed' })
+        return
+      }
+      try {
+        const parsed = JSON.parse(await readBody(req)) as { username?: string }
+        const username = String(parsed.username ?? '').trim()
+        const key = normalizeUsername(username)
+        const now = Date.now()
+        const existing = resetChallenges.get(key)
+        if (!existing || now - existing.lastSentAt >= 60_000) {
+          const user = findResetUser(username)
+          if (user) {
+            const code = String(crypto.randomInt(100000, 1000000))
+            const salt = crypto.randomBytes(16).toString('hex')
+            const challenge = {
+              userId: String(user.id),
+              username: String(user.username),
+              email: String(user.email),
+              salt,
+              codeHash: hashOtp(salt, code),
+              expiresAt: now + 5 * 60_000,
+              attempts: 0,
+              lastSentAt: now,
+            }
+            const transporter = getMailer()
+            if (transporter) {
+              const email = buildOtpEmail(code, 'PASSWORD_RESET')
+              try {
+                await transporter.sendMail({
+                  from: `LapHub <${EMAIL_FROM}>`,
+                  to: challenge.email,
+                  subject: email.subject,
+                  text: email.text,
+                  html: email.html,
+                })
+                resetChallenges.set(key, challenge)
+              } catch (error) {
+                console.error('Reset OTP delivery failed:', error instanceof Error ? error.message : error)
+              }
+            }
+          }
+        }
+        sendJson(res, 200, { ok: true, message: resetGenericMessage })
+      } catch {
+        sendJson(res, 200, { ok: true, message: resetGenericMessage })
+      }
+      return
+    }
+
+    if (url.pathname === '/api/auth/verify-reset-otp') {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { ok: false, message: 'Method not allowed' })
+        return
+      }
+      try {
+        const parsed = JSON.parse(await readBody(req)) as { username?: string; code?: string }
+        const key = normalizeUsername(String(parsed.username ?? ''))
+        const code = String(parsed.code ?? '').trim()
+        const challenge = resetChallenges.get(key)
+        const invalid = { ok: false, message: 'Mã xác minh không hợp lệ hoặc đã hết hạn.' }
+        if (!challenge || Date.now() > challenge.expiresAt || challenge.attempts >= 5) {
+          sendJson(res, 400, invalid)
+          return
+        }
+        const actualHash = Buffer.from(hashOtp(challenge.salt, code), 'hex')
+        const expectedHash = Buffer.from(challenge.codeHash, 'hex')
+        if (actualHash.length !== expectedHash.length || !crypto.timingSafeEqual(actualHash, expectedHash)) {
+          challenge.attempts += 1
+          resetChallenges.set(key, challenge)
+          sendJson(res, 400, invalid)
+          return
+        }
+        resetChallenges.delete(key)
+        const resetToken = crypto.randomBytes(32).toString('hex')
+        resetTokens.set(resetToken, {
+          userId: challenge.userId,
+          username: challenge.username,
+          email: challenge.email,
+          expiresAt: Date.now() + 10 * 60_000,
+        })
+        sendJson(res, 200, {
+          ok: true,
+          message: 'Xác minh thành công.',
+          resetToken,
+          resetUrl: `/auth?resetToken=${resetToken}&resetUsername=${encodeURIComponent(challenge.username)}`,
+          username: challenge.username,
+          email: challenge.email,
+        })
+      } catch {
+        sendJson(res, 400, { ok: false, message: 'Mã xác minh không hợp lệ hoặc đã hết hạn.' })
+      }
+      return
+    }
+
+    if (url.pathname === '/api/auth/complete-reset') {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { ok: false, message: 'Method not allowed' })
+        return
+      }
+      try {
+        const parsed = JSON.parse(await readBody(req)) as { resetToken?: string; newPassword?: string }
+        const token = String(parsed.resetToken ?? '')
+        const newPassword = String(parsed.newPassword ?? '')
+        const reset = resetTokens.get(token)
+        if (!reset || Date.now() > reset.expiresAt) {
+          sendJson(res, 400, { ok: false, message: 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.' })
+          return
+        }
+        if (!PASSWORD_POLICY.test(newPassword)) {
+          sendJson(res, 400, { ok: false, message: 'Mật khẩu mới chưa đáp ứng chính sách bảo mật.' })
+          return
+        }
+        const users = readCollection(usersFile) as Record<string, unknown>[]
+        const index = users.findIndex((user) => String(user.id) === reset.userId)
+        if (index === -1) {
+          sendJson(res, 400, { ok: false, message: 'Tài khoản không còn tồn tại.' })
+          return
+        }
+        users[index] = { ...users[index], passwordHash: hashPassword(newPassword), updatedAt: new Date().toISOString() }
+        writeCollection(usersFile, users)
+        resetTokens.delete(token)
+        sendJson(res, 200, {
+          ok: true,
+          message: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.',
+          userId: reset.userId,
+          username: reset.username,
+          email: reset.email,
+        })
+      } catch {
+        sendJson(res, 400, { ok: false, message: 'Không thể đặt lại mật khẩu.' })
+      }
+      return
+    }
+
     if (url.pathname === '/api/email/otp') {
       if (req.method !== 'POST') {
         sendJson(res, 405, { ok: false, message: 'Method not allowed' })

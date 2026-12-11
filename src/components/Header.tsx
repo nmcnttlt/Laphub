@@ -27,6 +27,7 @@ import { countActiveFilters, searchProducts } from '../lib/search'
 import { useApp } from '../store/AppContext'
 import { useClickOutside } from '../lib/hooks'
 import { Logo } from './Logo'
+import { NeedsQuizModal } from './NeedsQuiz'
 
 const NOTIFICATION_ICON = {
   promotion: Gift,
@@ -63,6 +64,7 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
   const [notifOpen, setNotifOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [quizOpen, setQuizOpen] = useState(false)
 
   const searchRef = useClickOutside<HTMLDivElement>(() => setSuggestOpen(false))
   const mobileSearchRef = useClickOutside<HTMLDivElement>(() => setMobileOpen(false), mobileOpen)
@@ -377,8 +379,13 @@ export function Header({ onOpenFilters, filterOpen = false }: { onOpenFilters: (
           <Link to="/products" className={`cat-link all ${!params.get('category') && !isPromoActive && location.pathname === '/products' ? 'active' : ''}`}>
             Tất cả laptop
           </Link>
+          <span className="cat-spacer" />
+          <button type="button" className="cat-quiz-btn" onClick={() => setQuizOpen(true)}>
+            <Sparkles size={14} /> Tư vấn chọn máy
+          </button>
         </div>
       </nav>
+      {quizOpen && <NeedsQuizModal open onClose={() => setQuizOpen(false)} />}
     </header>
   )
 }

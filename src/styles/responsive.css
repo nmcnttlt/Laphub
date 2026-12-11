@@ -157,6 +157,7 @@
   .header-cats-inner { height: 39px; gap: 1px; }
   .cat-link { height: 28px; font-size: 11px; padding: 0 9px; }
   .cat-link.all { padding-left: 12px; margin-left: 2px; }
+  .cat-quiz-btn { height: 28px; font-size: 10px; padding: 0 9px; }
   .cat-utility { display: none; }
 
   .compact-header-inner { height: 58px; }
