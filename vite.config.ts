@@ -20,34 +20,64 @@ function sharedApiPlugin(env: Record<string, string>): Plugin {
     { base: '/api/notifications', file: path.join(dataDir, 'notifications.json') },
   ]
   const usersFile = path.join(dataDir, 'users.json')
-  const resetChallenges = new Map<
+  const otpChallenges = new Map<
     string,
-    { userId: string; username: string; email: string; salt: string; codeHash: string; expiresAt: number; attempts: number; lastSentAt: number }
-  >()
-  const resetTokens = new Map<string, { userId: string; username: string; email: string; expiresAt: number }>()
-  const normalizeUsername = (value: string) => value.trim().toLowerCase()
-  const hashPassword = (password: string) => {
-    let h1 = 0x811c9dc5
-    let h2 = 0x1000193
-    const salted = `laphub::${password}`
-    for (let i = 0; i < salted.length; i++) {
-      h1 ^= salted.charCodeAt(i)
-      h1 = Math.imul(h1, 0x01000193)
-      h2 ^= salted.charCodeAt(i) + i
-      h2 = Math.imul(h2, 0x85ebca6b)
+    {
+      purpose: string
+      username: string
+      email: string
+      userId: string | null
+      salt: string
+      codeHash: string
+      expiresAt: number
+      attempts: number
+      lastSentAt: number
     }
-    return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')
+  >()
+  const actionTokens = new Map<string, { purpose: string; username: string; email: string; userId: string | null; expiresAt: number }>()
+  const normalizeEmail = (value: string) => value.trim().toLowerCase()
+  const EMAIL_FROM = env.EMAIL_FROM || 'nmcntt.hcmus@gmail.com'
+  let mailer: ReturnType<typeof nodemailer.createTransport> | null = null
+
+  const getMailer = (): ReturnType<typeof nodemailer.createTransport> | null => {
+    if (mailer) return mailer
+    if (env.CF_API_TOKEN) {
+      mailer = nodemailer.createTransport({
+        host: 'smtp.mx.cloudflare.net',
+        port: 465,
+        secure: true,
+        auth: { user: 'api_token', pass: env.CF_API_TOKEN },
+      })
+      return mailer
+    }
+    const smtpHost = env.EMAIL_SMTP_HOST || (env.EMAIL_SMTP_USER || env.EMAIL_SMTP_PASSWORD ? 'smtp.gmail.com' : '')
+    if (smtpHost) {
+      const isGmail = smtpHost === 'smtp.gmail.com'
+      const port = Number(env.EMAIL_SMTP_PORT || (isGmail ? 465 : 587))
+      const smtpUser = env.EMAIL_SMTP_USER || EMAIL_FROM
+      const smtpPassword = env.EMAIL_SMTP_PASSWORD || ''
+      mailer = nodemailer.createTransport({
+        host: smtpHost,
+        port,
+        secure: env.EMAIL_SMTP_SECURE ? env.EMAIL_SMTP_SECURE === 'true' : isGmail || port === 465,
+        auth: smtpUser && smtpPassword ? { user: smtpUser, pass: smtpPassword } : undefined,
+      })
+      return mailer
+    }
+    return null
   }
+
   const hashOtp = (salt: string, code: string) => crypto.createHash('sha256').update(`${salt}:${code}`).digest('hex')
-  const findResetUser = (username: string) => {
-    const target = normalizeUsername(username)
+  const otpKey = (purpose: string, email: string) => `${purpose}:${normalizeEmail(email)}`
+  const findUserByEmail = (email: string) => {
+    const target = normalizeEmail(email)
     if (!target) return null
     const users = readCollection(usersFile) as Record<string, unknown>[]
     return (
       users
         .filter(
           (user) =>
-            normalizeUsername(String(user.username ?? '')) === target &&
+            normalizeEmail(String(user.email ?? '')) === target &&
             user.status !== 'DELETED' &&
             user.status !== 'PENDING_VERIFICATION',
         )
@@ -58,8 +88,33 @@ function sharedApiPlugin(env: Record<string, string>): Plugin {
         })[0] ?? null
     )
   }
-  const PASSWORD_POLICY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
-
+  const isEmailAlreadyUsed = (email: string) => {
+    const target = normalizeEmail(email)
+    const users = readCollection(usersFile) as Record<string, unknown>[]
+    return users.some(
+      (user) =>
+        normalizeEmail(String(user.email ?? '')) === target &&
+        user.status !== 'DELETED' &&
+        user.status !== 'PENDING_VERIFICATION',
+    )
+  }
+  const purposeLabel: Record<string, string> = {
+    REGISTER: 'Xác minh email đăng ký',
+    PASSWORD_RESET: 'Đặt lại mật khẩu',
+    ACCOUNT_DELETE: 'Xác nhận xóa tài khoản',
+  }
+  const buildOtpEmail = (code: string, purpose: string) => {
+    const title = purposeLabel[purpose] ?? 'Mã xác minh LapHub'
+    const intro =
+      purpose === 'REGISTER'
+        ? 'Cảm ơn bạn đã đăng ký tài khoản LapHub. Nhập mã xác minh bên dưới để hoàn tất đăng ký.'
+        : purpose === 'PASSWORD_RESET'
+          ? 'Bạn đã yêu cầu đặt lại mật khẩu LapHub. Nhập mã xác minh bên dưới để tiếp tục.'
+          : 'Bạn đã yêu cầu xóa tài khoản LapHub. Nhập mã xác minh bên dưới để xác nhận thao tác.'
+    const html = `<!doctype html><html lang="vi"><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#111827;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:32px 12px;"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;"><tr><td align="center" style="padding:8px 0 24px;"><div style="font-size:34px;font-weight:800;letter-spacing:-1px;color:#111827;">Lap<span style="color:#4f6df5;">Hub</span></div></td></tr><tr><td align="center" style="padding-bottom:18px;"><h1 style="margin:0;font-size:24px;line-height:1.35;color:#111827;">${title}</h1></td></tr><tr><td style="background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;padding:28px;"><p style="margin:0 0 14px;font-size:15px;line-height:1.7;">Xin chào,</p><p style="margin:0 0 14px;font-size:15px;line-height:1.7;">${intro}</p><p style="margin:0 0 18px;font-size:15px;line-height:1.7;">Mã xác minh có hiệu lực trong <strong>5 phút</strong>.</p><div style="margin:24px 0;padding:16px 20px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;display:inline-block;font-size:38px;font-weight:800;letter-spacing:10px;color:#111827;">${code}</div><p style="margin:18px 0 0;font-size:13px;line-height:1.7;color:#6b7280;">Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này. Không chia sẻ mã với bất kỳ ai.</p><p style="margin:10px 0 0;font-size:13px;line-height:1.7;color:#6b7280;">Vui lòng không trả lời email này.</p></td></tr><tr><td align="center" style="padding:20px 0 0;font-size:12px;color:#9ca3af;">Đội ngũ LapHub</td></tr></table></td></tr></table></body></html>`
+    const text = `${title}\n\nXin chào,\n${intro}\n\nMã xác minh: ${code}\nMã có hiệu lực trong 5 phút.\n\nNếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này. Không chia sẻ mã với bất kỳ ai.\n\nĐội ngũ LapHub`
+    return { html, text, subject: `${title} - LapHub` }
+  }
   const readCollection = (collectionFile: string): SharedRecord[] => {
     try {
       const parsed = JSON.parse(fs.readFileSync(collectionFile, 'utf8'))
@@ -235,269 +290,154 @@ function sharedApiPlugin(env: Record<string, string>): Plugin {
     res.end(JSON.stringify(value))
   }
 
-  const EMAIL_FROM = env.EMAIL_FROM || 'nmcntt.hcmus@gmail.com'
-  let mailer: ReturnType<typeof nodemailer.createTransport> | null = null
-
-  const getMailer = (): ReturnType<typeof nodemailer.createTransport> | null => {
-    if (mailer) return mailer
-    if (env.CF_API_TOKEN) {
-      mailer = nodemailer.createTransport({
-        host: 'smtp.mx.cloudflare.net',
-        port: 465,
-        secure: true,
-        auth: { user: 'api_token', pass: env.CF_API_TOKEN },
-      })
-      return mailer
-    }
-    const smtpHost = env.EMAIL_SMTP_HOST || (env.EMAIL_SMTP_USER || env.EMAIL_SMTP_PASSWORD ? 'smtp.gmail.com' : '')
-    if (smtpHost) {
-      const isGmail = smtpHost === 'smtp.gmail.com'
-      const port = Number(env.EMAIL_SMTP_PORT || (isGmail ? 465 : 587))
-      const smtpUser = env.EMAIL_SMTP_USER || EMAIL_FROM
-      const smtpPassword = env.EMAIL_SMTP_PASSWORD || ''
-      mailer = nodemailer.createTransport({
-        host: smtpHost,
-        port,
-        secure: env.EMAIL_SMTP_SECURE ? env.EMAIL_SMTP_SECURE === 'true' : isGmail || port === 465,
-        auth: smtpUser && smtpPassword ? { user: smtpUser, pass: smtpPassword } : undefined,
-      })
-      return mailer
-    }
-    return null
-  }
-
-  const otpPurposeCopy: Record<string, { title: string; intro: string }> = {
-    REGISTER: {
-      title: 'Xác minh email đăng ký',
-      intro: 'Cảm ơn bạn đã đăng ký tài khoản LapHub. Nhập mã xác minh bên dưới để hoàn tất đăng ký.',
-    },
-    PASSWORD_RESET: {
-      title: 'Đặt lại mật khẩu',
-      intro: 'Bạn đã yêu cầu đặt lại mật khẩu LapHub. Nhập mã xác minh bên dưới để tiếp tục.',
-    },
-    EMAIL_CHANGE_OLD: {
-      title: 'Xác minh email hiện tại',
-      intro: 'Bạn đã yêu cầu đổi email LapHub. Nhập mã bên dưới để xác minh email hiện tại.',
-    },
-    EMAIL_CHANGE_NEW: {
-      title: 'Xác minh email mới',
-      intro: 'Bạn đã yêu cầu đổi email LapHub. Nhập mã bên dưới để xác minh email mới.',
-    },
-    ACCOUNT_DELETE: {
-      title: 'Xác nhận xóa tài khoản',
-      intro: 'Bạn đã yêu cầu xóa tài khoản LapHub. Nhập mã bên dưới để xác nhận thao tác này.',
-    },
-  }
-
-  const buildOtpEmail = (code: string, purpose: string) => {
-    const copy = otpPurposeCopy[purpose] ?? {
-      title: 'Mã xác minh LapHub',
-      intro: 'Nhập mã xác minh bên dưới để tiếp tục.',
-    }
-    const html = `<!doctype html>
-<html lang="vi">
-  <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#111827;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:32px 12px;">
-      <tr><td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
-          <tr><td align="center" style="padding:8px 0 24px;">
-            <div style="font-size:34px;font-weight:800;letter-spacing:-1px;color:#111827;">Lap<span style="color:#4f6df5;">Hub</span></div>
-          </td></tr>
-          <tr><td align="center" style="padding-bottom:18px;">
-            <h1 style="margin:0;font-size:24px;line-height:1.35;color:#111827;">${copy.title}</h1>
-          </td></tr>
-          <tr><td style="background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;padding:28px;">
-            <p style="margin:0 0 14px;font-size:15px;line-height:1.7;">Xin chào,</p>
-            <p style="margin:0 0 14px;font-size:15px;line-height:1.7;">${copy.intro}</p>
-            <p style="margin:0 0 18px;font-size:15px;line-height:1.7;">Mã xác minh có hiệu lực trong <strong>5 phút</strong>. Vui lòng hoàn tất trước khi mã hết hạn.</p>
-            <div style="margin:24px 0;padding:16px 20px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;display:inline-block;font-size:38px;font-weight:800;letter-spacing:10px;color:#111827;">${code}</div>
-            <p style="margin:18px 0 0;font-size:13px;line-height:1.7;color:#6b7280;">Nếu bạn không thực hiện yêu cầu này, có thể ai đó đã nhập nhầm email. Không chia sẻ mã này với bất kỳ ai. Bạn không cần thực hiện thêm thao tác nào.</p>
-            <p style="margin:10px 0 0;font-size:13px;line-height:1.7;color:#6b7280;">Vui lòng không trả lời email này.</p>
-          </td></tr>
-          <tr><td align="center" style="padding:20px 0 0;font-size:12px;color:#9ca3af;">Đội ngũ LapHub</td></tr>
-        </table>
-      </td></tr>
-    </table>
-  </body>
-</html>`
-    const text = `${copy.title}\n\nXin chào,\n${copy.intro}\n\nMã xác minh: ${code}\nMã có hiệu lực trong 5 phút.\n\nNếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này. Không chia sẻ mã với bất kỳ ai.\n\nĐội ngũ LapHub`
-    return { html, text, subject: `${copy.title} - LapHub` }
-  }
-
   const middleware = async (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
-    const resetGenericMessage = 'Nếu username tồn tại, mã xác minh đã được gửi tới email đăng ký.'
+    const validPurposes = new Set(['REGISTER', 'PASSWORD_RESET', 'ACCOUNT_DELETE'])
 
-    if (url.pathname === '/api/auth/request-reset-otp') {
+    if (url.pathname === '/api/otp/request') {
       if (req.method !== 'POST') {
         sendJson(res, 405, { ok: false, message: 'Method not allowed' })
         return
       }
       try {
-        const parsed = JSON.parse(await readBody(req)) as { username?: string }
-        const username = String(parsed.username ?? '').trim()
-        const key = normalizeUsername(username)
-        const now = Date.now()
-        const existing = resetChallenges.get(key)
-        if (!existing || now - existing.lastSentAt >= 60_000) {
-          const user = findResetUser(username)
-          if (user) {
-            const code = String(crypto.randomInt(100000, 1000000))
-            const salt = crypto.randomBytes(16).toString('hex')
-            const challenge = {
-              userId: String(user.id),
-              username: String(user.username),
-              email: String(user.email),
-              salt,
-              codeHash: hashOtp(salt, code),
-              expiresAt: now + 5 * 60_000,
-              attempts: 0,
-              lastSentAt: now,
-            }
-            const transporter = getMailer()
-            if (transporter) {
-              const email = buildOtpEmail(code, 'PASSWORD_RESET')
-              try {
-                await transporter.sendMail({
-                  from: `LapHub <${EMAIL_FROM}>`,
-                  to: challenge.email,
-                  subject: email.subject,
-                  text: email.text,
-                  html: email.html,
-                })
-                resetChallenges.set(key, challenge)
-              } catch (error) {
-                console.error('Reset OTP delivery failed:', error instanceof Error ? error.message : error)
-              }
-            }
-          }
+        const parsed = JSON.parse(await readBody(req)) as { email?: string; purpose?: string; username?: string }
+        const email = normalizeEmail(String(parsed.email ?? ''))
+        const purpose = String(parsed.purpose ?? '').toUpperCase()
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !validPurposes.has(purpose)) {
+          sendJson(res, 400, { ok: false, message: 'Dữ liệu yêu cầu OTP không hợp lệ.' })
+          return
         }
-        sendJson(res, 200, { ok: true, message: resetGenericMessage })
+        const key = otpKey(purpose, email)
+        const now = Date.now()
+        const existing = otpChallenges.get(key)
+        const genericMessage =
+          purpose === 'REGISTER'
+            ? 'Đã gửi mã OTP tới email đăng ký.'
+            : 'Nếu email tồn tại, mã OTP đã được gửi tới email đăng ký.'
+        if (existing && now - existing.lastSentAt < 60_000) {
+          sendJson(res, 200, { ok: true, message: genericMessage })
+          return
+        }
+        let userId: string | null = null
+        let username = String(parsed.username ?? '').trim()
+        if (purpose === 'REGISTER') {
+          if (isEmailAlreadyUsed(email)) {
+            sendJson(res, 400, { ok: false, message: 'Email này đã gắn với một tài khoản.' })
+            return
+          }
+        } else {
+          const user = findUserByEmail(email)
+          if (!user) {
+            sendJson(res, 200, { ok: true, message: genericMessage })
+            return
+          }
+          userId = String(user.id ?? '')
+          username = String(user.username ?? username)
+        }
+        const transporter = getMailer()
+        if (!transporter) {
+          if (purpose === 'REGISTER') {
+            sendJson(res, 503, { ok: false, message: 'Chưa cấu hình dịch vụ gửi email.' })
+            return
+          }
+          sendJson(res, 200, { ok: true, message: genericMessage })
+          return
+        }
+        const code = String(crypto.randomInt(100000, 1000000))
+        const salt = crypto.randomBytes(16).toString('hex')
+        const challenge = {
+          purpose,
+          username,
+          email,
+          userId,
+          salt,
+          codeHash: hashOtp(salt, code),
+          expiresAt: now + 5 * 60_000,
+          attempts: 0,
+          lastSentAt: now,
+        }
+        const emailContent = buildOtpEmail(code, purpose)
+        try {
+          await transporter.sendMail({
+            from: `LapHub <${EMAIL_FROM}>`,
+            to: email,
+            subject: emailContent.subject,
+            text: emailContent.text,
+            html: emailContent.html,
+          })
+          otpChallenges.set(key, challenge)
+          sendJson(res, 200, { ok: true, message: genericMessage })
+        } catch (error) {
+          console.error('OTP delivery failed:', error instanceof Error ? error.message : error)
+          if (purpose === 'REGISTER') {
+            sendJson(res, 502, { ok: false, message: 'Không gửi được email xác minh. Vui lòng thử lại.' })
+            return
+          }
+          sendJson(res, 200, { ok: true, message: genericMessage })
+        }
       } catch {
-        sendJson(res, 200, { ok: true, message: resetGenericMessage })
+        sendJson(res, 400, { ok: false, message: 'Dữ liệu yêu cầu OTP không hợp lệ.' })
       }
       return
     }
 
-    if (url.pathname === '/api/auth/verify-reset-otp') {
+    if (url.pathname === '/api/otp/verify') {
       if (req.method !== 'POST') {
         sendJson(res, 405, { ok: false, message: 'Method not allowed' })
         return
       }
       try {
-        const parsed = JSON.parse(await readBody(req)) as { username?: string; code?: string }
-        const key = normalizeUsername(String(parsed.username ?? ''))
-        const code = String(parsed.code ?? '').trim()
-        const challenge = resetChallenges.get(key)
-        const invalid = { ok: false, message: 'Mã xác minh không hợp lệ hoặc đã hết hạn.' }
-        if (!challenge || Date.now() > challenge.expiresAt || challenge.attempts >= 5) {
-          sendJson(res, 400, invalid)
+        const parsed = JSON.parse(await readBody(req)) as { email?: string; otp?: string; purpose?: string }
+        const email = normalizeEmail(String(parsed.email ?? ''))
+        const otp = String(parsed.otp ?? '').trim()
+        const purpose = String(parsed.purpose ?? '').toUpperCase()
+        if (!email || !validPurposes.has(purpose) || !/^\d{6}$/.test(otp)) {
+          sendJson(res, 400, { ok: false, message: 'Mã OTP không đúng.', reason: 'INVALID' })
           return
         }
-        const actualHash = Buffer.from(hashOtp(challenge.salt, code), 'hex')
+        const key = otpKey(purpose, email)
+        const challenge = otpChallenges.get(key)
+        if (!challenge) {
+          sendJson(res, 400, { ok: false, message: 'Mã OTP không đúng hoặc chưa được yêu cầu.', reason: 'INVALID' })
+          return
+        }
+        if (Date.now() > challenge.expiresAt) {
+          otpChallenges.delete(key)
+          sendJson(res, 400, { ok: false, message: 'Mã OTP đã hết hạn.', reason: 'EXPIRED' })
+          return
+        }
+        if (challenge.attempts >= 5) {
+          sendJson(res, 400, { ok: false, message: 'Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.', reason: 'LOCKED' })
+          return
+        }
+        const actualHash = Buffer.from(hashOtp(challenge.salt, otp), 'hex')
         const expectedHash = Buffer.from(challenge.codeHash, 'hex')
         if (actualHash.length !== expectedHash.length || !crypto.timingSafeEqual(actualHash, expectedHash)) {
           challenge.attempts += 1
-          resetChallenges.set(key, challenge)
-          sendJson(res, 400, invalid)
+          otpChallenges.set(key, challenge)
+          sendJson(res, 400, { ok: false, message: 'Mã OTP không đúng.', reason: 'INVALID' })
           return
         }
-        resetChallenges.delete(key)
-        const resetToken = crypto.randomBytes(32).toString('hex')
-        resetTokens.set(resetToken, {
-          userId: challenge.userId,
+        otpChallenges.delete(key)
+        const actionToken = crypto.randomBytes(32).toString('hex')
+        actionTokens.set(actionToken, {
+          purpose: challenge.purpose,
           username: challenge.username,
           email: challenge.email,
+          userId: challenge.userId,
           expiresAt: Date.now() + 10 * 60_000,
         })
         sendJson(res, 200, {
           ok: true,
-          message: 'Xác minh thành công.',
-          resetToken,
-          resetUrl: `/auth?resetToken=${resetToken}&resetUsername=${encodeURIComponent(challenge.username)}`,
+          message: 'Xác minh OTP thành công.',
+          purpose: challenge.purpose,
           username: challenge.username,
           email: challenge.email,
+          userId: challenge.userId,
+          actionToken,
         })
       } catch {
-        sendJson(res, 400, { ok: false, message: 'Mã xác minh không hợp lệ hoặc đã hết hạn.' })
-      }
-      return
-    }
-
-    if (url.pathname === '/api/auth/complete-reset') {
-      if (req.method !== 'POST') {
-        sendJson(res, 405, { ok: false, message: 'Method not allowed' })
-        return
-      }
-      try {
-        const parsed = JSON.parse(await readBody(req)) as { resetToken?: string; newPassword?: string }
-        const token = String(parsed.resetToken ?? '')
-        const newPassword = String(parsed.newPassword ?? '')
-        const reset = resetTokens.get(token)
-        if (!reset || Date.now() > reset.expiresAt) {
-          sendJson(res, 400, { ok: false, message: 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.' })
-          return
-        }
-        if (!PASSWORD_POLICY.test(newPassword)) {
-          sendJson(res, 400, { ok: false, message: 'Mật khẩu mới chưa đáp ứng chính sách bảo mật.' })
-          return
-        }
-        const users = readCollection(usersFile) as Record<string, unknown>[]
-        const index = users.findIndex((user) => String(user.id) === reset.userId)
-        if (index === -1) {
-          sendJson(res, 400, { ok: false, message: 'Tài khoản không còn tồn tại.' })
-          return
-        }
-        users[index] = { ...users[index], passwordHash: hashPassword(newPassword), updatedAt: new Date().toISOString() }
-        writeCollection(usersFile, users)
-        resetTokens.delete(token)
-        sendJson(res, 200, {
-          ok: true,
-          message: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.',
-          userId: reset.userId,
-          username: reset.username,
-          email: reset.email,
-        })
-      } catch {
-        sendJson(res, 400, { ok: false, message: 'Không thể đặt lại mật khẩu.' })
-      }
-      return
-    }
-
-    if (url.pathname === '/api/email/otp') {
-      if (req.method !== 'POST') {
-        sendJson(res, 405, { ok: false, message: 'Method not allowed' })
-        return
-      }
-      try {
-        const parsed = JSON.parse(await readBody(req)) as { to?: string; code?: string; purpose?: string }
-        const to = String(parsed.to ?? '').trim().toLowerCase()
-        const code = String(parsed.code ?? '').trim()
-        const purpose = String(parsed.purpose ?? 'REGISTER').toUpperCase()
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to) || !/^\d{6}$/.test(code)) {
-          sendJson(res, 400, { ok: false, message: 'Email hoặc mã xác minh không hợp lệ.' })
-          return
-        }
-        const transporter = getMailer()
-        if (!transporter) {
-          sendJson(res, 503, {
-            ok: false,
-            message: 'Chưa cấu hình dịch vụ gửi email. Vui lòng thiết lập CF_API_TOKEN hoặc EMAIL_SMTP_* trong .env.',
-          })
-          return
-        }
-        const email = buildOtpEmail(code, purpose)
-        await transporter.sendMail({
-          from: `LapHub <${EMAIL_FROM}>`,
-          to,
-          subject: email.subject,
-          text: email.text,
-          html: email.html,
-        })
-        sendJson(res, 200, { ok: true, message: 'Đã gửi email xác minh.' })
-      } catch (error) {
-        console.error('Email delivery failed:', error instanceof Error ? error.message : error)
-        sendJson(res, 502, { ok: false, message: 'Không gửi được email xác minh. Vui lòng thử lại sau.' })
+        sendJson(res, 400, { ok: false, message: 'Mã OTP không đúng.', reason: 'INVALID' })
       }
       return
     }

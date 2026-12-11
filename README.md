@@ -45,12 +45,12 @@ npm run preview
 - Game Finder: chọn 1–5 game, xem laptop tương thích theo từng cấu hình.
 - Giỏ hàng, COD, QR thanh toán mô phỏng; QR mở trang xác nhận trên thiết bị khác.
 - Tài khoản:
-  - Đăng ký username/email, xác minh OTP qua email thật.
+  - Đăng ký bằng username, email, mật khẩu và xác minh OTP.
   - Đăng nhập bằng email + mật khẩu.
-  - Username có thể trùng; email và số điện thoại chỉ bị giữ sau khi tài khoản xác minh thành công.
-  - Đổi username, số điện thoại, email, mật khẩu.
-  - Quên mật khẩu bằng username + OTP email; OTP do server sinh, lưu dạng SHA-256 có salt, xác minh xong trả reset link dùng một lần.
-  - Sổ địa chỉ, đơn hàng, hủy đơn, đánh giá, xóa tài khoản bằng OTP.
+  - Username có thể trùng; email và số điện thoại chỉ bị giữ bởi tài khoản đã tạo.
+  - Đổi username, số điện thoại, email trực tiếp trong hồ sơ.
+  - Quên mật khẩu bằng email + OTP email.
+  - Sổ địa chỉ, đơn hàng, hủy đơn, đánh giá, xóa tài khoản có xác nhận OTP.
 - Live chat: mỗi khách một hội thoại; trạng thái Đang mở / Đã phân công / Đã đóng.
 - Cookie Policy, Light / Dark theme.
 
@@ -98,16 +98,22 @@ Giỏ hàng và danh sách so sánh vẫn lưu riêng theo trình duyệt.
 
 ## Gửi email OTP
 
-Tạo file `.env` từ `.env.example` và cấu hình một trong hai cách:
+OTP do server sinh, có hiệu lực 5 phút, gắn với email và mục đích yêu cầu:
 
-### Cloudflare Email Service
+- `REGISTER`: tạo tài khoản.
+- `PASSWORD_RESET`: đặt lại mật khẩu.
+- `ACCOUNT_DELETE`: xóa tài khoản.
+
+Mã OTP được băm SHA-256 kèm salt ngẫu nhiên trước khi lưu. Server kiểm tra hạn dùng, số lần nhập sai và trả đúng trạng thái hết hạn / sai mã.
+
+Cấu hình gửi mail trong `.env`:
 
 ```env
 EMAIL_FROM=nmcntt.hcmus@gmail.com
 CF_API_TOKEN=token_cloudflare
 ```
 
-### SMTP
+Hoặc dùng SMTP:
 
 ```env
 EMAIL_FROM=nmcntt.hcmus@gmail.com
@@ -118,15 +124,13 @@ EMAIL_SMTP_USER=nmcntt.hcmus@gmail.com
 EMAIL_SMTP_PASSWORD=app_password
 ```
 
-Với Gmail cần bật 2-Step Verification và dùng App Password. Restart server sau khi sửa `.env`.
-
 ## Cấu trúc chính
 
 ```text
 src/
   components/       Header, Footer, ProductCard, FilterDrawer, ChatWidget, ...
   data/             JSON catalog/game + dữ liệu tỉnh thành
-  lib/              format, filter/search, compatibility, sync, email service
+  lib/              format, filter/search, compatibility, sync
   pages/            Home, Products, ProductDetail, Compare, Cart, Checkout, Auth, Profile, GameFinder, Admin, ...
   store/            AppContext + seed/storage helpers
   styles/           design system và CSS theo khu vực

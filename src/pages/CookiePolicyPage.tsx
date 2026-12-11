@@ -52,7 +52,7 @@ export function CookiePolicyPage() {
             <h2>4. Dữ liệu được lưu trên thiết bị</h2>
             <p>Giỏ hàng khách chỉ lưu <code>variantId</code>, số lượng, đơn giá tham khảo, thời điểm thêm và thời điểm cập nhật. Giá bán và tồn kho chính thức luôn được kiểm tra lại khi mở giỏ hàng và khi thanh toán.</p>
             <p>Phiên bản demo frontend chưa có backend nên một số dữ liệu nghiệp vụ như tài khoản, đơn hàng và đánh giá được mô phỏng trong LocalStorage để phục vụ trải nghiệm. Không nên sử dụng mô hình này cho môi trường production.</p>
-            <p>Không lưu mật khẩu dạng văn bản thuần, OTP đang hiệu lực, token xác thực thô hoặc thông tin thanh toán/thẻ ngân hàng trong Browser Storage.</p>
+            <p>Không lưu mật khẩu dạng văn bản thuần, token xác thực thô hoặc thông tin thanh toán/thẻ ngân hàng trong Browser Storage.</p>
           </section>
           <section>
             <h2>5. Cách xóa Cookie và Browser Storage</h2>

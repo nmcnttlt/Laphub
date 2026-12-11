@@ -30,6 +30,7 @@ import { OrderStatusPill } from '../components/Header'
 import { SafeProductImage } from '../components/SafeProductImage'
 import { Stars } from '../components/Stars'
 import { formatAddress, formatDate, formatDateTime, formatPrice, initials, isPhoneValid, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SHIPMENT_STATUS_LABEL, storageLabel } from '../lib/format'
+import { requestOtp, verifyOtp } from '../lib/otpService'
 import { usePageTitle } from '../lib/hooks'
 import { useApp } from '../store/AppContext'
 import type { Address, Order, OrderItem } from '../types'
@@ -77,7 +78,7 @@ function validateAddress(value: AddressInput) {
 }
 
 export function ProfilePage() {
-  const { user, myOrders, orders, allProducts, updateProfile, changePassword, startEmailChange, confirmEmailChange, requestAccountDeletionOtp, deleteAccount, addAddress, updateAddress, deleteAddress, setDefaultAddress, logout, cancelOrder, addReview, addToCart, getVariantStock, toast } = useApp()
+  const { user, myOrders, orders, allProducts, updateProfile, changePassword, updateEmail, deleteAccount, addAddress, updateAddress, deleteAddress, setDefaultAddress, logout, cancelOrder, addReview, addToCart, getVariantStock, toast } = useApp()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -95,6 +96,7 @@ export function ProfilePage() {
   const [deleteAccountStep, setDeleteAccountStep] = useState<'confirm' | 'otp' | null>(null)
   const [deleteAccountOtp, setDeleteAccountOtp] = useState('')
   const [deleteAccountError, setDeleteAccountError] = useState('')
+  const [deleteAccountCountdown, setDeleteAccountCountdown] = useState(0)
   const [addressEditing, setAddressEditing] = useState<'new' | Address | null>(null)
   const [addressForm, setAddressForm] = useState<AddressInput>(emptyAddress())
   const [addressDefault, setAddressDefault] = useState(true)
@@ -131,8 +133,7 @@ export function ProfilePage() {
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({})
   const [showCurrent, setShowCurrent] = useState(false)
   const [showNext, setShowNext] = useState(false)
-  const [emailChange, setEmailChange] = useState<{ newEmail: string } | null>(null)
-  const [emailForm, setEmailForm] = useState({ newEmail: '', oldOtp: '', newOtp: '' })
+  const [emailForm, setEmailForm] = useState({ newEmail: '' })
   const [emailError, setEmailError] = useState('')
 
   useEffect(() => {
@@ -140,6 +141,12 @@ export function ProfilePage() {
     setUsername(user.username)
     setPhone(user.phone)
   }, [user])
+
+  useEffect(() => {
+    if (deleteAccountCountdown <= 0) return
+    const timer = window.setInterval(() => setDeleteAccountCountdown((value) => Math.max(0, value - 1)), 1000)
+    return () => window.clearInterval(timer)
+  }, [deleteAccountCountdown])
 
   if (!user && !orderId) return null
 
@@ -200,41 +207,27 @@ export function ProfilePage() {
     }
   }
 
-  const beginEmailChange = async () => {
+  const changeEmail = () => {
     setEmailError('')
-    const result = await startEmailChange(emailForm.newEmail)
+    const result = updateEmail(emailForm.newEmail)
     if (!result.ok) {
       setEmailError(result.message)
       return
     }
-    setEmailChange({ newEmail: emailForm.newEmail.trim().toLowerCase() })
+    setEmailForm({ newEmail: '' })
     toast(result.message, 'success')
-  }
-
-  const finishEmailChange = () => {
-    setEmailError('')
-    if (emailForm.oldOtp.length !== 6 || emailForm.newOtp.length !== 6) {
-      setEmailError('Vui lòng nhập đủ hai mã OTP 6 chữ số.')
-      return
-    }
-    const result = confirmEmailChange(emailForm.oldOtp, emailForm.newOtp)
-    toast(result.message, result.ok ? 'success' : 'error')
-    if (result.ok) {
-      setEmailChange(null)
-      navigate('/auth?tab=login')
-    } else {
-      setEmailError(result.message)
-    }
   }
 
   const beginDeleteAccount = () => {
     setDeleteAccountStep('confirm')
     setDeleteAccountOtp('')
     setDeleteAccountError('')
+    setDeleteAccountCountdown(0)
   }
 
-  const sendDeleteAccountOtp = async () => {
-    const result = await requestAccountDeletionOtp()
+  const requestDeleteAccountOtp = async () => {
+    if (!user) return
+    const result = await requestOtp(user.email, 'ACCOUNT_DELETE', user.username)
     if (!result.ok) {
       toast(result.message, 'error')
       return
@@ -242,17 +235,24 @@ export function ProfilePage() {
     setDeleteAccountOtp('')
     setDeleteAccountError('')
     setDeleteAccountStep('otp')
+    setDeleteAccountCountdown(60)
     toast(result.message, 'success')
   }
 
-  const confirmDeleteAccount = () => {
+  const confirmDeleteAccount = async () => {
+    if (!user) return
     if (deleteAccountOtp.length !== 6) {
-      setDeleteAccountError('Vui lòng nhập mã OTP gồm 6 chữ số.')
+      setDeleteAccountError('Mã OTP phải gồm 6 chữ số.')
       return
     }
-    const result = deleteAccount(deleteAccountOtp)
+    const verified = await verifyOtp(user.email, deleteAccountOtp, 'ACCOUNT_DELETE')
+    if (!verified.ok) {
+      setDeleteAccountError(verified.message)
+      return
+    }
+    const result = deleteAccount()
     if (!result.ok) {
-      setDeleteAccountError(result.message)
+      toast(result.message, 'error')
       return
     }
     setDeleteAccountStep(null)
@@ -264,6 +264,7 @@ export function ProfilePage() {
     setDeleteAccountStep(null)
     setDeleteAccountOtp('')
     setDeleteAccountError('')
+    setDeleteAccountCountdown(0)
   }
 
   const submitCancel = () => {
@@ -562,34 +563,13 @@ export function ProfilePage() {
               </div>
               <div className="profile-card narrow email-change-card">
                 <h3>Đổi email đăng nhập</h3>
-                <p className="muted">Email hiện tại: <strong>{user.email}</strong>. Cần xác minh OTP ở cả email cũ và email mới trước khi thay đổi.</p>
+                <p className="muted">Email hiện tại: <strong>{user.email}</strong>.</p>
                 {emailError && <div className="form-alert">{emailError}</div>}
-                {!emailChange ? (
-                  <>
-                    <label className="field">
-                      <span>Email mới *</span>
-                      <div className="input-icon"><Mail size={16} /><input value={emailForm.newEmail} onChange={(e) => setEmailForm((p) => ({ ...p, newEmail: e.target.value }))} placeholder="emailmoi@gmail.com" /></div>
-                    </label>
-                    <button type="button" className="btn btn-outline" onClick={beginEmailChange}><Mail size={15} /> Gửi mã xác minh hai email</button>
-                  </>
-                ) : (
-                  <>
-                    <div className="form-row two">
-                      <label className="field">
-                        <span>OTP email cũ *</span>
-                        <input className="otp-input" value={emailForm.oldOtp} onChange={(e) => setEmailForm((p) => ({ ...p, oldOtp: e.target.value.replace(/\D/g, '').slice(0, 6) }))} placeholder="_ _ _ _ _ _" maxLength={6} />
-                      </label>
-                      <label className="field">
-                        <span>OTP email mới *</span>
-                        <input className="otp-input" value={emailForm.newOtp} onChange={(e) => setEmailForm((p) => ({ ...p, newOtp: e.target.value.replace(/\D/g, '').slice(0, 6) }))} placeholder="_ _ _ _ _ _" maxLength={6} />
-                      </label>
-                    </div>
-                    <div className="modal-actions">
-                      <button type="button" className="btn btn-ghost" onClick={() => setEmailChange(null)}>Hủy</button>
-                      <button type="button" className="btn btn-primary" onClick={finishEmailChange}>Xác nhận đổi email</button>
-                    </div>
-                  </>
-                )}
+                <label className="field">
+                  <span>Email mới *</span>
+                  <div className="input-icon"><Mail size={16} /><input value={emailForm.newEmail} onChange={(e) => setEmailForm({ newEmail: e.target.value })} placeholder="emailmoi@gmail.com" /></div>
+                </label>
+                <button type="button" className="btn btn-outline" onClick={changeEmail}><Mail size={15} /> Cập nhật email</button>
               </div>
               <div className="security-note"><ShieldCheck size={18} /><span>Tài khoản của bạn được bảo vệ bằng mật khẩu mã hóa. Không chia sẻ mật khẩu cho bất kỳ ai. <Link to="/cookie-policy">Chính sách Cookie & dữ liệu trình duyệt</Link>.</span></div>
             </>
@@ -659,14 +639,14 @@ export function ProfilePage() {
           <p className="muted">Tài khoản, giỏ hàng, đánh giá, thông báo và hội thoại chat liên quan sẽ bị xóa. Đơn hàng đã phát sinh được giữ lại để đối soát. Thao tác này không thể hoàn tác.</p>
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={cancelDeleteAccount}>Hủy</button>
-            <button type="button" className="btn btn-danger" onClick={sendDeleteAccountOtp}><Trash2 size={15} /> Xác nhận xóa</button>
+            <button type="button" className="btn btn-danger" onClick={requestDeleteAccountOtp}><Trash2 size={15} /> Gửi OTP xác nhận</button>
           </div>
         </div>
       </Modal>
 
-      <Modal open={deleteAccountStep === 'otp'} onClose={cancelDeleteAccount} title="Nhập OTP xác nhận xóa tài khoản" size="sm">
+      <Modal open={deleteAccountStep === 'otp'} onClose={cancelDeleteAccount} title="Xác nhận OTP xóa tài khoản" size="sm">
         <div className="account-delete-modal">
-          <p>Mã xác minh 6 số đã được gửi tới <strong>{user.email}</strong>. Nhập mã để xác nhận xóa vĩnh viễn tài khoản.</p>
+          <p>Mã OTP 6 số đã được gửi tới <strong>{user.email}</strong>. Mã có hiệu lực trong 5 phút.</p>
           {deleteAccountError && <div className="form-alert">{deleteAccountError}</div>}
           <label className="field">
             <span>Mã OTP *</span>
@@ -684,6 +664,9 @@ export function ProfilePage() {
             <button type="button" className="btn btn-ghost" onClick={cancelDeleteAccount}>Hủy</button>
             <button type="button" className="btn btn-danger" onClick={confirmDeleteAccount}><Trash2 size={15} /> Xóa tài khoản</button>
           </div>
+          <button type="button" className="resend-btn" disabled={deleteAccountCountdown > 0} onClick={requestDeleteAccountOtp}>
+            {deleteAccountCountdown > 0 ? `Gửi lại sau ${deleteAccountCountdown}s` : 'Gửi lại mã OTP'}
+          </button>
         </div>
       </Modal>
 

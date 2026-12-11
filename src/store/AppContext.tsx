@@ -26,7 +26,6 @@ import type {
   Variant,
 } from '../types'
 import { discountPercent, formatAddress, hashPassword, orderCode, randomToken } from '../lib/format'
-import { sendOtpEmail } from '../lib/emailService'
 import { variantStock } from '../lib/search'
 import { mergeOrders, ordersUnchanged, pullSharedOrders, pushSharedOrders } from '../lib/orderSync'
 import { chatUnchanged, mergeChatState, pullSharedChat, pushSharedChat, type ChatState } from '../lib/chatSync'
@@ -109,11 +108,6 @@ interface RegisterInput {
   phone?: string
 }
 
-interface EmailChangeStart {
-  ok: boolean
-  message: string
-}
-
 interface CreateOrderInput {
   items: CartItem[]
   recipientName: string
@@ -191,16 +185,12 @@ interface AppContextValue {
   addReview: (order: Order, itemId: string, rating: number, content: string) => { ok: boolean; message: string }
   login: (email: string, password: string, username?: string) => { ok: boolean; message: string; user?: User; requiresUsername?: boolean; candidates?: string[] }
   register: (input: RegisterInput) => Promise<{ ok: boolean; message: string; userId?: string; field?: 'email' | 'phone' | 'username' }>
-  verifyRegistration: (userId: string, otp: string) => { ok: boolean; message: string }
-  resendRegistrationOtp: (userId: string) => Promise<{ ok: boolean; message: string }>
   logout: () => void
   updateProfile: (username: string, phone: string) => { ok: boolean; message: string; field?: 'username' | 'phone' }
   changePassword: (current: string, next: string) => { ok: boolean; message: string }
   applyPasswordReset: (userId: string, newPassword: string) => void
-  startEmailChange: (newEmail: string) => Promise<EmailChangeStart>
-  confirmEmailChange: (oldOtp: string, newOtp: string) => { ok: boolean; message: string }
-  requestAccountDeletionOtp: () => Promise<{ ok: boolean; message: string }>
-  deleteAccount: (otp: string) => { ok: boolean; message: string }
+  updateEmail: (newEmail: string) => { ok: boolean; message: string; field?: 'email' }
+  deleteAccount: () => { ok: boolean; message: string }
   setUserStatus: (userId: string, status: AccountStatus) => { ok: boolean; message: string }
   staffInvitations: StaffInvitation[]
   inviteStaff: (userId: string) => { ok: boolean; message: string; invitation?: StaffInvitation }
@@ -409,7 +399,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ),
     )
   }, [])
-  const [otpChallenges, setOtpChallenges] = useState<Record<string, { code: string; purpose: string; expiresAt: number; attempts: number; lastSentAt: number; meta?: string }>>({})
   const cartPersistReady = useRef(false)
   const restoredOrders = useRef<Set<string>>(new Set())
   const cartSignature = useMemo(
@@ -982,6 +971,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const phone = normalizePhone(input.phone ?? '')
       if (!EMAIL_RE.test(email)) return { ok: false, message: 'Email chưa đúng định dạng.', field: 'email' }
       if (!USERNAME_RE.test(username)) return { ok: false, message: 'Username chưa đúng định dạng.', field: 'username' }
+      if (!phone) return { ok: false, message: 'Vui lòng nhập số điện thoại.', field: 'phone' }
       if (!STRONG_PASSWORD_RE.test(input.password)) return { ok: false, message: 'Mật khẩu chưa đáp ứng chính sách bảo mật.' }
       if (isEmailReserved(users, email)) {
         return {
@@ -997,7 +987,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           field: 'phone',
         }
       }
-      const otp = String(Math.floor(100000 + Math.random() * 900000))
+      const now = new Date().toISOString()
       const newUser: User = {
         id: `u-${Date.now()}`,
         username,
@@ -1007,13 +997,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         role: 'CUSTOMER',
         fullName: username,
         addresses: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        status: 'PENDING_VERIFICATION',
-        emailVerifiedAt: null,
+        createdAt: now,
+        updatedAt: now,
+        status: 'ACTIVE',
+        emailVerifiedAt: now,
       }
-      const delivery = await sendOtpEmail(email, otp, 'REGISTER')
-      if (!delivery.ok) return { ok: false, message: delivery.message, field: 'email' }
       setUsers((prev) => [
         ...prev.filter(
           (item) =>
@@ -1024,73 +1012,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ),
         newUser,
       ])
-      setOtpChallenges((prev) => ({
-        ...prev,
-        [`register:${newUser.id}`]: { code: otp, purpose: 'REGISTER', expiresAt: Date.now() + 5 * 60000, attempts: 0, lastSentAt: Date.now() },
-      }))
-      return { ok: true, message: 'Tạo tài khoản thành công. Mã xác minh đã được gửi tới email.', userId: newUser.id }
+      sessionStorage.setItem('laphub:pendingUserId', newUser.id)
+      return { ok: true, message: 'Tạo tài khoản thành công.', userId: newUser.id }
     },
     [users],
-  )
-
-  const verifyRegistration = useCallback(
-    (registrationId: string, code: string) => {
-      const key = `register:${registrationId}`
-      const challenge = otpChallenges[key]
-      if (!challenge) return { ok: false, message: 'Không tìm thấy mã xác thực. Vui lòng gửi lại OTP.' }
-      if (Date.now() > challenge.expiresAt) return { ok: false, message: 'Mã OTP đã hết hạn. Vui lòng gửi lại mã mới.' }
-      if (challenge.attempts >= 5) return { ok: false, message: 'Bạn đã nhập sai quá 5 lần. Vui lòng gửi lại OTP.' }
-      if (challenge.code !== code) {
-        setOtpChallenges((prev) => ({ ...prev, [key]: { ...challenge, attempts: challenge.attempts + 1 } }))
-        return { ok: false, message: 'Mã OTP không chính xác.' }
-      }
-      const target = users.find((item) => item.id === registrationId)
-      if (!target || target.status !== 'PENDING_VERIFICATION') {
-        return { ok: false, message: 'Tài khoản không ở trạng thái chờ xác minh.' }
-      }
-      if (isEmailReserved(users, target.email, target.id)) {
-        return { ok: false, message: 'Email này vừa được dùng cho một tài khoản đã hoàn tất đăng ký. Vui lòng đổi email khác.' }
-      }
-      if (isPhoneReserved(users, target.phone, target.id)) {
-        return { ok: false, message: 'Số điện thoại này vừa được dùng cho một tài khoản đã hoàn tất đăng ký. Vui lòng đổi số khác.' }
-      }
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === registrationId
-            ? { ...u, status: 'ACTIVE', emailVerifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
-            : u,
-        ),
-      )
-      setOtpChallenges((prev) => {
-        const next = { ...prev }
-        delete next[key]
-        return next
-      })
-      sessionStorage.setItem('laphub:pendingUserId', registrationId)
-      return { ok: true, message: 'Xác minh email thành công. Vui lòng thiết lập địa chỉ giao hàng.' }
-    },
-    [otpChallenges, users],
-  )
-
-  const resendRegistrationOtp = useCallback(
-    async (registrationId: string) => {
-      const target = users.find((u) => u.id === registrationId)
-      if (!target || target.status !== 'PENDING_VERIFICATION') return { ok: false, message: 'Tài khoản không ở trạng thái chờ xác minh.' }
-      const key = `register:${registrationId}`
-      const current = otpChallenges[key]
-      if (current && Date.now() - current.lastSentAt < 60000) {
-        return { ok: false, message: 'Vui lòng chờ 60 giây trước khi gửi lại OTP.' }
-      }
-      const otp = String(Math.floor(100000 + Math.random() * 900000))
-      const delivery = await sendOtpEmail(target.email, otp, 'REGISTER')
-      if (!delivery.ok) return { ok: false, message: delivery.message }
-      setOtpChallenges((prev) => ({
-        ...prev,
-        [key]: { code: otp, purpose: 'REGISTER', expiresAt: Date.now() + 5 * 60000, attempts: 0, lastSentAt: Date.now() },
-      }))
-      return { ok: true, message: 'Đã gửi lại mã xác minh tới email.' }
-    },
-    [otpChallenges, users],
   )
 
   const logout = useCallback(() => {
@@ -1199,99 +1124,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [updateUser, userId],
   )
 
-  const startEmailChange = useCallback(
-    async (newEmailInput: string): Promise<EmailChangeStart> => {
+  const updateEmail = useCallback(
+    (newEmailInput: string): { ok: boolean; message: string; field?: 'email' } => {
       if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
       const newEmail = normalizeEmail(newEmailInput)
-      if (!newEmail || !EMAIL_RE.test(newEmail)) return { ok: false, message: 'Email mới chưa đúng định dạng.' }
-      if (newEmail === normalizeEmail(user.email)) return { ok: false, message: 'Email mới phải khác email hiện tại.' }
+      if (!newEmail || !EMAIL_RE.test(newEmail)) return { ok: false, message: 'Email mới chưa đúng định dạng.', field: 'email' }
+      if (newEmail === normalizeEmail(user.email)) return { ok: false, message: 'Email mới phải khác email hiện tại.', field: 'email' }
       if (isEmailReserved(users, newEmail, user.id)) {
-        return { ok: false, message: 'Email mới đã được sử dụng bởi tài khoản khác.' }
-      }
-      const oldOtp = String(Math.floor(100000 + Math.random() * 900000))
-      const newOtp = String(Math.floor(100000 + Math.random() * 900000))
-      const [oldDelivery, newDelivery] = await Promise.all([
-        sendOtpEmail(user.email, oldOtp, 'EMAIL_CHANGE_OLD'),
-        sendOtpEmail(newEmail, newOtp, 'EMAIL_CHANGE_NEW'),
-      ])
-      if (!oldDelivery.ok || !newDelivery.ok) {
-        return { ok: false, message: oldDelivery.ok ? newDelivery.message : oldDelivery.message }
-      }
-      setOtpChallenges((prev) => ({
-        ...prev,
-        [`emailchange:${user.id}`]: {
-          code: `${oldOtp}:${newOtp}`,
-          purpose: 'EMAIL_CHANGE',
-          expiresAt: Date.now() + 15 * 60000,
-          attempts: 0,
-          lastSentAt: Date.now(),
-          meta: newEmail,
-        },
-      }))
-      return { ok: true, message: 'Đã gửi mã xác minh tới email hiện tại và email mới.' }
-    },
-    [user, users],
-  )
-
-  const confirmEmailChange = useCallback(
-    (oldOtp: string, newOtp: string) => {
-      if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
-      const key = `emailchange:${user.id}`
-      const challenge = otpChallenges[key]
-      if (!challenge) return { ok: false, message: 'Không tìm thấy yêu cầu đổi email. Vui lòng bắt đầu lại.' }
-      if (Date.now() > challenge.expiresAt) return { ok: false, message: 'Yêu cầu đổi email đã hết hạn.' }
-      const [expectedOld, expectedNew] = challenge.code.split(':')
-      if (oldOtp !== expectedOld || newOtp !== expectedNew) {
-        return { ok: false, message: 'Mã OTP xác minh email cũ hoặc email mới không chính xác.' }
-      }
-      const newEmail = normalizeEmail(challenge.meta ?? '')
-      if (isEmailReserved(users, newEmail, user.id)) {
-        return { ok: false, message: 'Email mới đã được sử dụng bởi tài khoản khác. Vui lòng bắt đầu lại.' }
+        return { ok: false, message: 'Email mới đã được sử dụng bởi tài khoản khác.', field: 'email' }
       }
       updateUser(user.id, (u) => ({ ...u, email: newEmail }))
-      setOtpChallenges((prev) => {
-        const next = { ...prev }
-        delete next[key]
-        return next
-      })
       logAudit('EMAIL_CHANGED', 'User', user.id, { oldEmail: user.email, newEmail }, user.id)
-      setUserId(null)
-      save('session', null)
-      save('userId', null)
-      setChatIdentityState(null)
-      return { ok: true, message: 'Đổi email thành công. Vui lòng đăng nhập lại bằng email mới.' }
+      return { ok: true, message: 'Đã cập nhật email đăng nhập.' }
     },
-    [logAudit, otpChallenges, updateUser, user, users],
+    [logAudit, updateUser, user, users],
   )
 
-  const requestAccountDeletionOtp = useCallback(async () => {
-    if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
-    const code = String(Math.floor(100000 + Math.random() * 900000))
-    const delivery = await sendOtpEmail(user.email, code, 'ACCOUNT_DELETE')
-    if (!delivery.ok) return { ok: false, message: delivery.message }
-    setOtpChallenges((prev) => ({
-      ...prev,
-      [`delete:${user.id}`]: { code, purpose: 'ACCOUNT_DELETE', expiresAt: Date.now() + 5 * 60000, attempts: 0, lastSentAt: Date.now() },
-    }))
-    return { ok: true, message: `Đã gửi mã xác nhận xóa tài khoản tới ${user.email}.` }
-  }, [user])
-
   const deleteAccount = useCallback(
-    (otp: string) => {
+    () => {
       if (!user) return { ok: false, message: 'Vui lòng đăng nhập.' }
       if (user.role === 'ADMIN' && users.filter((item) => item.role === 'ADMIN' && item.id !== user.id && item.status === 'ACTIVE').length === 0) {
         return { ok: false, message: 'Không thể xóa ADMIN đang hoạt động cuối cùng.' }
       }
-      const key = `delete:${user.id}`
-      const challenge = otpChallenges[key]
-      if (!challenge) return { ok: false, message: 'Không tìm thấy mã xác nhận. Vui lòng yêu cầu OTP mới.' }
-      if (Date.now() > challenge.expiresAt) return { ok: false, message: 'Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.' }
-      if (challenge.attempts >= 5) return { ok: false, message: 'Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu OTP mới.' }
-      if (challenge.code !== otp) {
-        setOtpChallenges((prev) => ({ ...prev, [key]: { ...challenge, attempts: challenge.attempts + 1 } }))
-        return { ok: false, message: 'Mã OTP không chính xác.' }
-      }
-
       const deletedUserId = user.id
       const deletedEmail = user.email
       const conversationIds = new Set(
@@ -1308,11 +1162,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setNotifications((prev) => prev.filter((notification) => notification.userId !== deletedUserId))
       setChatConversations((prev) => prev.filter((conversation) => conversation.customerId !== deletedUserId))
       setChatMessages((prev) => prev.filter((message) => !conversationIds.has(message.conversationId)))
-      setOtpChallenges((prev) => {
-        const next = { ...prev }
-        delete next[key]
-        return next
-      })
       localStorage.removeItem(`laphub_account_cart_v1_${deletedUserId}`)
       setUserId(null)
       save('session', null)
@@ -1321,7 +1170,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setChatIdentityState(null)
       return { ok: true, message: 'Tài khoản của bạn đã được xóa.' }
     },
-    [chatConversations, clearStaffAssignments, logAudit, otpChallenges, setCart, setChatConversations, setChatMessages, setNotifications, setReviews, setUserId, setUsers, user, users],
+    [chatConversations, clearStaffAssignments, logAudit, setCart, setChatConversations, setChatMessages, setNotifications, setReviews, setUserId, setUsers, user, users],
   )
 
   const setUserStatus = useCallback(
@@ -2537,15 +2386,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addReview,
     login,
     register,
-    verifyRegistration,
-    resendRegistrationOtp,
     logout,
     updateProfile,
     changePassword,
     applyPasswordReset,
-    startEmailChange,
-    confirmEmailChange,
-    requestAccountDeletionOtp,
+    updateEmail,
     deleteAccount,
     setUserStatus,
     staffInvitations,
