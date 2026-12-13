@@ -1,13 +1,19 @@
 import type { CartItem, GuestCartStored, Product, Variant } from '../types'
 import { variantStock } from '../lib/search'
-import { PRODUCTS, toCartItem } from './data'
+import { PRODUCTS, load, toCartItem } from './data'
 
 export const GUEST_CART_KEY = 'laphub_guest_cart_v1'
 const ACCOUNT_CART_PREFIX = 'laphub_account_cart_v1_'
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 
+function catalog(): Product[] {
+  const custom = load<Product[]>('customProducts', [])
+  const deleted = load<string[]>('deletedProducts', [])
+  return [...custom, ...PRODUCTS].filter((product) => !deleted.includes(product.id))
+}
+
 function findVariant(variantId: string): { product: Product; variant: Variant } | null {
-  for (const product of PRODUCTS) {
+  for (const product of catalog()) {
     const variant = product.variants.find((item) => item.id === variantId)
     if (variant) return { product, variant }
   }

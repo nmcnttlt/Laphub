@@ -770,6 +770,7 @@ function OrderDetailView({
   reached.add(order.status)
   const currentIndex = milestones.indexOf(order.status)
   const reviewed = order.reviewedItemIds ?? []
+  const pendingReviewItems = order.items.filter((item) => !reviewed.includes(item.variantId))
 
   return (
     <div className="order-detail-page">
@@ -851,6 +852,15 @@ function OrderDetailView({
             <div className="summary-total"><span>Tổng cộng</span><strong>{formatPrice(order.total)}</strong></div>
             <div className="payment-status-row"><span>Trạng thái thanh toán</span><strong>{PAYMENT_STATUS_LABEL[order.paymentStatus]}</strong></div>
             <div className="summary-divider" />
+            {canReview && (pendingReviewItems.length > 0 ? (
+              <button type="button" className="btn btn-primary full" onClick={() => onReview(pendingReviewItems[0])}>
+                <Star size={15} /> Đánh giá sản phẩm{pendingReviewItems.length > 1 ? ` (${pendingReviewItems.length})` : ''}
+              </button>
+            ) : (
+              <button type="button" className="btn btn-outline full" disabled>
+                <BadgeCheck size={15} /> Đã đánh giá sản phẩm
+              </button>
+            ))}
             {canContinuePayment(order) && <Link to={paymentHref(order)} className="btn btn-primary full">Tiếp tục thanh toán</Link>}
             {canCancel && <button type="button" className="btn btn-ghost danger-text full" onClick={onCancel}>Hủy đơn hàng</button>}
             {order.status === 'CANCELLED' && <button type="button" className="btn btn-primary full" onClick={onBuyAgain}><RotateCcw size={15} /> Mua lại</button>}

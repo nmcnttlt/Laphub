@@ -17,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   Tags,
+  Trash2,
   UserCog,
   Users,
   Wallet,
@@ -74,9 +75,28 @@ function needsOrderAction(order: Order): boolean {
   return order.status === 'PENDING_PAYMENT' || order.status === 'CONFIRMED'
 }
 
+const EMPTY_PRODUCT_FORM = {
+  name: '',
+  brandSlug: '',
+  category: 'gaming' as Product['category'],
+  model: '',
+  price: '',
+  originalPrice: '',
+  stock: '1',
+  cpu: '',
+  gpu: '',
+  ramGB: '8',
+  storageGB: '512',
+  screenInch: '',
+  resolution: '1920x1080',
+  refreshHz: '',
+  images: '',
+  description: '',
+}
+
 export function AdminPage() {
   const {
-    user, isAdmin, orders, allProducts, users, games, productStatus, setProductStatus, setVariantStatus, adjustStock, updateProductPrice, getVariantStock, getStock,
+    user, isAdmin, orders, allProducts, users, games, productStatus, setProductStatus, setVariantStatus, adjustStock, updateProductPrice, createProduct, deleteProduct, getVariantStock, getStock,
     updateOrderStatus, updateShipmentStatus, assignOrderStaff, markOrderPaid, confirmCodPayment, completeRefund, cancelOrder, updateGame, toggleGameActive, toast,
     allBrands, allCategories, updateBrand, updateCategory, settings, updateSettings, auditLogs,
     staffInvitations, inviteStaff, revokeStaffInvitation, removeStaffRole, setUserStatus, logAudit, createGame,
@@ -108,6 +128,9 @@ export function AdminPage() {
   const [stockDelta, setStockDelta] = useState(0)
   const [stockReason, setStockReason] = useState('')
   const [priceInput, setPriceInput] = useState('')
+  const [productCreateOpen, setProductCreateOpen] = useState(false)
+  const [newProduct, setNewProduct] = useState({ ...EMPTY_PRODUCT_FORM })
+  const [productDeleteTarget, setProductDeleteTarget] = useState<Product | null>(null)
 
   const [orderSearch, setOrderSearch] = useState('')
   const [orderFilter, setOrderFilter] = useState<'all' | Order['status']>('all')
@@ -513,6 +536,47 @@ export function AdminPage() {
     setPriceInput('')
   }
 
+  const openCreateProduct = () => {
+    setNewProduct({ ...EMPTY_PRODUCT_FORM, brandSlug: allBrands[0]?.slug ?? '' })
+    setProductCreateOpen(true)
+  }
+
+  const submitCreateProduct = () => {
+    const result = createProduct({
+      name: newProduct.name,
+      brandSlug: newProduct.brandSlug,
+      category: newProduct.category,
+      model: newProduct.model,
+      price: Number(newProduct.price),
+      originalPrice: newProduct.originalPrice ? Number(newProduct.originalPrice) : null,
+      stock: Number(newProduct.stock),
+      cpu: newProduct.cpu,
+      gpu: newProduct.gpu,
+      ramGB: Number(newProduct.ramGB),
+      storageGB: Number(newProduct.storageGB),
+      screenInch: newProduct.screenInch ? Number(newProduct.screenInch) : null,
+      resolution: newProduct.resolution,
+      refreshHz: newProduct.refreshHz ? Number(newProduct.refreshHz) : null,
+      images: newProduct.images.split(/[\n,]+/),
+      description: newProduct.description,
+    })
+    if (!result.ok) {
+      toast(result.message, 'error')
+      return
+    }
+    toast(result.message, 'success')
+    setProductCreateOpen(false)
+    setNewProduct({ ...EMPTY_PRODUCT_FORM })
+    setProductPage(1)
+  }
+
+  const confirmDeleteProduct = () => {
+    if (!productDeleteTarget) return
+    const result = deleteProduct(productDeleteTarget.id)
+    toast(result.message, result.ok ? 'success' : 'error')
+    if (result.ok) setProductDeleteTarget(null)
+  }
+
   const advanceOrder = (order: Order) => {
     const next = nextStatus(order.status)
     if (!next) return
@@ -676,6 +740,7 @@ export function AdminPage() {
             <>
               <div className="admin-panel-head page-panel-head">
                 <div><h2><Package size={18} /> Quản lý sản phẩm</h2><p>{allProducts.length} sản phẩm · {allProducts.filter((p) => productStatus(p.id) === 'PUBLISHED').length} đang bán</p></div>
+                {isAdmin && <button type="button" className="btn btn-primary" onClick={openCreateProduct}><Plus size={15} /> Thêm sản phẩm</button>}
               </div>
               <div className="admin-toolbar">
                 <div className="admin-search"><Search size={16} /><input value={productSearch} onChange={(e) => { setProductSearch(e.target.value); setProductPage(1) }} placeholder="Tìm tên sản phẩm..." /></div>
@@ -741,7 +806,10 @@ export function AdminPage() {
                               {(Object.keys(PRODUCT_STATUS_LABEL) as ProductStatus[]).filter((status) => isAdmin || ['PUBLISHED', 'DRAFT'].includes(status)).map((status) => <option key={status} value={status}>{PRODUCT_STATUS_LABEL[status]}</option>)}
                             </select>
                           </td>
-                          <td className="right"><Link to={`/products/${product.slug}`} className="table-link">Xem</Link></td>
+                          <td className="right">
+                            <Link to={`/products/${product.slug}`} className="table-link">Xem</Link>
+                            {isAdmin && <button type="button" className="table-link danger-text" onClick={() => setProductDeleteTarget(product)}>Xóa</button>}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1374,6 +1442,64 @@ export function AdminPage() {
             </div>
             <label className="check-line"><input type="checkbox" checked={gameForm.active} onChange={(e) => setGameForm((p) => ({ ...p, active: e.target.checked }))} /> Game đang hoạt động trên Game Finder</label>
             <div className="modal-actions"><button type="button" className="btn btn-ghost" onClick={() => { setGameTarget(null); setGameCreateOpen(false) }}>Hủy</button><button type="button" className="btn btn-primary" onClick={saveGame}>{gameCreateOpen ? 'Tạo game' : 'Lưu thay đổi'}</button></div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={productCreateOpen} onClose={() => setProductCreateOpen(false)} title="Thêm sản phẩm mới" size="lg">
+        <div className="game-edit-modal">
+          <p className="muted">Sản phẩm mới có một cấu hình duy nhất theo thông số nhập vào. Có thể điều chỉnh giá, tồn kho và trạng thái sau khi tạo.</p>
+          <div className="form-row two">
+            <label className="field"><span>Tên sản phẩm *</span><input value={newProduct.name} onChange={(e) => setNewProduct((p) => ({ ...p, name: e.target.value }))} placeholder="VD: ASUS TUF Gaming A15 FA506" /></label>
+            <label className="field"><span>Thương hiệu *</span>
+              <select value={newProduct.brandSlug} onChange={(e) => setNewProduct((p) => ({ ...p, brandSlug: e.target.value }))}>
+                {allBrands.map((brand) => <option key={brand.slug} value={brand.slug}>{brand.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="form-row three">
+            <label className="field"><span>Danh mục *</span>
+              <select value={newProduct.category} onChange={(e) => setNewProduct((p) => ({ ...p, category: e.target.value as Product['category'] }))}>
+                {(Object.keys(CATEGORY_LABEL) as Product['category'][]).map((category) => <option key={category} value={category}>{CATEGORY_LABEL[category]}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Model / mã máy</span><input value={newProduct.model} onChange={(e) => setNewProduct((p) => ({ ...p, model: e.target.value }))} placeholder="VD: FA506NF" /></label>
+            <label className="field"><span>Tồn kho *</span><input type="number" min="0" value={newProduct.stock} onChange={(e) => setNewProduct((p) => ({ ...p, stock: e.target.value }))} /></label>
+          </div>
+          <div className="form-row two">
+            <label className="field"><span>Giá bán *</span><input type="number" min="1" value={newProduct.price} onChange={(e) => setNewProduct((p) => ({ ...p, price: e.target.value }))} placeholder="VD: 25990000" /></label>
+            <label className="field"><span>Giá niêm yết</span><input type="number" min="1" value={newProduct.originalPrice} onChange={(e) => setNewProduct((p) => ({ ...p, originalPrice: e.target.value }))} placeholder="Bỏ trống nếu không giảm giá" /></label>
+          </div>
+          <div className="form-row two">
+            <label className="field"><span>CPU *</span><input value={newProduct.cpu} onChange={(e) => setNewProduct((p) => ({ ...p, cpu: e.target.value }))} placeholder="VD: Intel Core i5-13420H" /></label>
+            <label className="field"><span>GPU *</span><input value={newProduct.gpu} onChange={(e) => setNewProduct((p) => ({ ...p, gpu: e.target.value }))} placeholder="VD: NVIDIA GeForce RTX 3050" /></label>
+          </div>
+          <div className="form-row three">
+            <label className="field"><span>RAM (GB) *</span><input type="number" min="1" value={newProduct.ramGB} onChange={(e) => setNewProduct((p) => ({ ...p, ramGB: e.target.value }))} /></label>
+            <label className="field"><span>Ổ cứng (GB) *</span><input type="number" min="1" value={newProduct.storageGB} onChange={(e) => setNewProduct((p) => ({ ...p, storageGB: e.target.value }))} /></label>
+            <label className="field"><span>Màn hình (inch)</span><input type="number" min="1" step="0.1" value={newProduct.screenInch} onChange={(e) => setNewProduct((p) => ({ ...p, screenInch: e.target.value }))} placeholder="VD: 15.6" /></label>
+          </div>
+          <div className="form-row two">
+            <label className="field"><span>Độ phân giải</span><input value={newProduct.resolution} onChange={(e) => setNewProduct((p) => ({ ...p, resolution: e.target.value }))} placeholder="1920x1080" /></label>
+            <label className="field"><span>Tần số quét (Hz)</span><input type="number" min="1" value={newProduct.refreshHz} onChange={(e) => setNewProduct((p) => ({ ...p, refreshHz: e.target.value }))} placeholder="VD: 144" /></label>
+          </div>
+          <label className="field"><span>Ảnh sản phẩm (URL, mỗi dòng một ảnh)</span><textarea value={newProduct.images} onChange={(e) => setNewProduct((p) => ({ ...p, images: e.target.value }))} rows={2} placeholder="/products/ten-san-pham/1.webp" /></label>
+          <label className="field"><span>Mô tả</span><textarea value={newProduct.description} onChange={(e) => setNewProduct((p) => ({ ...p, description: e.target.value }))} rows={3} placeholder="Mô tả ngắn về sản phẩm..." /></label>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setProductCreateOpen(false)}>Hủy</button>
+            <button type="button" className="btn btn-primary" onClick={submitCreateProduct}><Plus size={15} /> Tạo sản phẩm</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={Boolean(productDeleteTarget)} onClose={() => setProductDeleteTarget(null)} title="Xóa sản phẩm" size="sm">
+        {productDeleteTarget && (
+          <div className="account-delete-modal">
+            <p>Sản phẩm <strong>{productDeleteTarget.name}</strong> sẽ bị xóa khỏi cửa hàng và giỏ hàng hiện tại. Các đơn hàng cũ vẫn giữ thông tin sản phẩm đã mua.</p>
+            <div className="modal-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setProductDeleteTarget(null)}>Hủy</button>
+              <button type="button" className="btn btn-danger" onClick={confirmDeleteProduct}><Trash2 size={15} /> Xóa sản phẩm</button>
+            </div>
           </div>
         )}
       </Modal>

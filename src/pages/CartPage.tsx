@@ -39,6 +39,7 @@ export function CartPage() {
   const {
     cart,
     allProducts,
+    user,
     updateCartQty,
     removeCartItem,
     toggleCartItem,
@@ -97,6 +98,10 @@ export function CartPage() {
   }
 
   const goCheckout = () => {
+    if (!user) {
+      toast('Vui lòng đăng nhập để thanh toán.', 'error')
+      return
+    }
     if (!selectedItems.length) {
       toast('Vui lòng chọn ít nhất một sản phẩm để thanh toán.', 'error')
       return

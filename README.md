@@ -44,8 +44,9 @@ npm run preview
 - So sánh tối đa 4 laptop.
 - Game Finder: chọn 1–5 game, xem laptop tương thích theo từng cấu hình.
 - Giỏ hàng, COD, QR thanh toán mô phỏng; QR mở trang xác nhận trên thiết bị khác.
+- Bắt buộc đăng nhập khi mua ngay hoặc thanh toán; khách vẫn có thể thêm sản phẩm vào giỏ.
 - Tài khoản:
-  - Đăng ký bằng username, email, mật khẩu và xác minh OTP.
+  - Đăng ký bằng username, email, số điện thoại, mật khẩu và xác minh OTP.
   - Đăng nhập bằng email + mật khẩu.
   - Username có thể trùng; email và số điện thoại chỉ bị giữ bởi tài khoản đã tạo.
   - Đổi username, số điện thoại, email trực tiếp trong hồ sơ.
@@ -58,6 +59,8 @@ npm run preview
 
 - Dashboard doanh thu, đơn hàng, khách hàng, tồn kho và COD chưa đối soát.
 - Quản lý sản phẩm:
+  - Thêm sản phẩm mới với một cấu hình theo thông số nhập vào.
+  - Xóa sản phẩm khỏi cửa hàng và giỏ hàng hiện tại; đơn hàng cũ vẫn giữ thông tin.
   - Trạng thái PUBLISHED / DRAFT / DISABLED / ARCHIVED.
   - Trạng thái từng Variant.
   - Điều chỉnh tồn kho.

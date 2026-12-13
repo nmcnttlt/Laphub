@@ -771,6 +771,7 @@
 .game-card-skeleton { height: 245px; border-radius: 13px; border: 1px solid var(--line); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: shimmer 1.3s infinite linear; }
 .game-grid-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .game-grid-foot > span { font-size: 10px; color: var(--muted); }
+.game-grid-foot-top { margin-bottom: 12px; }
 .game-selection-tray {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 96;
   background: color-mix(in srgb, var(--surface) 96%, transparent);

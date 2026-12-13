@@ -74,6 +74,8 @@ const KEYS = {
   priceOverrides: PREFIX + 'priceOverrides',
   statuses: PREFIX + 'statuses',
   variantStatuses: PREFIX + 'variantStatuses',
+  customProducts: PREFIX + 'customProducts',
+  deletedProducts: PREFIX + 'deletedProducts',
   brands: PREFIX + 'brands',
   categories: PREFIX + 'categories',
   settings: PREFIX + 'settings',

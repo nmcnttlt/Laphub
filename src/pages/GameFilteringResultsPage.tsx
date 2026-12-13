@@ -234,8 +234,6 @@ export function GameFilteringResultsPage() {
               ['minimum', 'Đạt Minimum tất cả game'],
               ['recommended', 'Đạt Recommended tất cả game'],
               ['below', 'Dưới Minimum'],
-              ['insufficient', 'Chưa đủ dữ liệu'],
-              ['all', 'Tất cả kết quả'],
             ] as [CompatMode, string][]).map(([mode, label]) => (
               <button key={mode} type="button" className={compatMode === mode ? 'active' : ''} onClick={() => navigateWith(filters, { compat: mode })}>
                 {label}
@@ -293,6 +291,13 @@ export function GameFilteringResultsPage() {
             Bộ lọc laptop {filterCount > 0 ? `(${filterCount})` : ''}
           </button>
         </div>
+
+        {!loading && totalPages > 1 && (
+          <div className="game-grid-foot game-grid-foot-top">
+            <span>Trang {currentPage}/{totalPages}</span>
+            <Pagination page={currentPage} totalPages={totalPages} onChange={(next) => { navigateWith(filters, { page: next }); window.scrollTo({ top: 200, behavior: 'smooth' }) }} />
+          </div>
+        )}
 
         {loading ? (
           <div className="product-grid" aria-busy="true">

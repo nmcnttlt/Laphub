@@ -54,6 +54,7 @@ export function ProductDetailPage() {
     toggleCompare,
     getVariantStock,
     setChatProduct,
+    user,
   } = useApp()
 
   const product = products.find((p) => p.slug === slug)
@@ -172,6 +173,12 @@ export function ProductDetailPage() {
     setActiveImage((index + images.length) % images.length)
   }
 
+  const requireLogin = () => {
+    if (user) return true
+    toast('Vui lòng đăng nhập để mua hàng.', 'error')
+    return false
+  }
+
   const add = () => {
     if (isOut) return
     const result = addToCart(product, variant, quantity)
@@ -179,7 +186,7 @@ export function ProductDetailPage() {
   }
 
   const buyNow = () => {
-    if (isOut) return
+    if (isOut || !requireLogin()) return
     setStoredCheckout([{ variantId: variant.id, quantity }])
     navigate('/checkout?mode=buynow')
   }

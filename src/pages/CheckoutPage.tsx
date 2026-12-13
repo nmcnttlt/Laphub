@@ -132,6 +132,10 @@ export function CheckoutPage() {
   }
 
   const submit = () => {
+    if (!user) {
+      toast('Vui lòng đăng nhập để đặt hàng.', 'error')
+      return
+    }
     if (items.length === 0) return
     const { valid } = validate()
     if (!valid) {
@@ -178,6 +182,25 @@ export function CheckoutPage() {
     navigate(`/checkout/success/${order.code}?new=1${token}${method}`)
   }
 
+  if (!user) {
+    return (
+      <div className="checkout-shell">
+        <CompactHeader title="Thanh toán" backTo="/cart" backLabel="Quay lại giỏ hàng" />
+        <main className="checkout-page">
+          <div className="container checkout-container">
+            <EmptyState
+              icon={<UserRound size={32} />}
+              title="Bạn cần đăng nhập để thanh toán"
+              description="Giỏ hàng của bạn vẫn được giữ lại. Hãy đăng nhập hoặc tạo tài khoản khách hàng để tiếp tục đặt hàng."
+              action={<Link to={`/auth?tab=login&returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`} className="btn btn-primary">Đăng nhập</Link>}
+            />
+          </div>
+        </main>
+        <CompactFooter />
+      </div>
+    )
+  }
+
   return (
     <div className="checkout-shell">
       <CompactHeader title="Thanh toán" backTo="/cart" backLabel="Quay lại giỏ hàng" />
@@ -208,13 +231,6 @@ export function CheckoutPage() {
             />
           ) : (
             <>
-              {!user && (
-                <div className="checkout-login-note">
-                  <UserRound size={18} />
-                  <span>Bạn đang đặt hàng với tư cách khách vãng lai. <Link to="/auth?tab=login&returnUrl=/checkout">Đăng nhập</Link> để tự động điền địa chỉ và theo dõi đơn hàng.</span>
-                </div>
-              )}
-
               {problems.length > 0 && (
                 <div className="checkout-problems">
                   <strong>Không thể tiếp tục thanh toán</strong>

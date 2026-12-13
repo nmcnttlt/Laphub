@@ -16,7 +16,7 @@ const MAX_GAMES = 5
 export function GameFilteringPage() {
   usePageTitle('Tìm laptop theo game')
   const { games } = useApp()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const initialGames = (params.get('games') || '')
     .split(',')
@@ -29,9 +29,9 @@ export function GameFilteringPage() {
   })
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
-  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [footerVisible, setFooterVisible] = useState(false)
+  const pageParam = params.get('page') ?? ''
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query.trim()), 300)
@@ -42,7 +42,7 @@ export function GameFilteringPage() {
     setLoading(true)
     const timer = window.setTimeout(() => setLoading(false), 280)
     return () => window.clearTimeout(timer)
-  }, [debounced, page])
+  }, [debounced, pageParam])
 
   useEffect(() => {
     document.body.classList.add('game-filtering-open')
@@ -68,12 +68,28 @@ export function GameFilteringPage() {
   }, [activeGames, debounced])
 
   const totalPages = Math.max(1, Math.ceil(filteredGames.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
+  const requestedPage = Math.max(1, Number(pageParam) || 1)
+  const currentPage = Math.min(requestedPage, totalPages)
   const visibleGames = filteredGames.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const selectedGames = selectedSlugs
     .map((slug) => activeGames.find((game) => game.slug === slug))
     .filter((game): game is Game => Boolean(game))
   const atLimit = selectedGames.length >= MAX_GAMES
+
+  const changePage = (next: number) => {
+    const nextParams = new URLSearchParams(params)
+    if (next <= 1) nextParams.delete('page')
+    else nextParams.set('page', String(next))
+    setParams(nextParams)
+    window.scrollTo({ top: 220, behavior: 'smooth' })
+  }
+
+  const resetPageParam = () => {
+    if (!params.has('page')) return
+    const nextParams = new URLSearchParams(params)
+    nextParams.delete('page')
+    setParams(nextParams, { replace: true })
+  }
 
   const toggleGame = (game: Game) => {
     setSelectedSlugs((prev) => {
@@ -101,12 +117,12 @@ export function GameFilteringPage() {
           <Search size={18} />
           <input
             value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(1) }}
+            onChange={(e) => { setQuery(e.target.value); resetPageParam() }}
             placeholder="Tìm kiếm tên game..."
             aria-label="Tìm kiếm game theo tên"
           />
           {query && (
-            <button type="button" onClick={() => { setQuery(''); setPage(1) }} aria-label="Xóa từ khóa game">
+            <button type="button" onClick={() => { setQuery(''); resetPageParam() }} aria-label="Xóa từ khóa game">
               <X size={16} />
             </button>
           )}
@@ -119,6 +135,13 @@ export function GameFilteringPage() {
           <span>{filteredGames.length} tựa game {debounced ? `khớp “${debounced}”` : 'đang hoạt động'}</span>
         </div>
 
+        {!loading && totalPages > 1 && (
+          <div className="game-grid-foot game-grid-foot-top">
+            <span>Trang {currentPage}/{totalPages}</span>
+            <Pagination page={currentPage} totalPages={totalPages} onChange={changePage} />
+          </div>
+        )}
+
         {loading ? (
           <div className="game-selection-grid" aria-busy="true">
             {Array.from({ length: 8 }).map((_, index) => <div key={index} className="game-card-skeleton" />)}
@@ -130,7 +153,7 @@ export function GameFilteringPage() {
             icon={<Search size={30} />}
             title="Không tìm thấy game phù hợp"
             description={`Không có tựa game nào khớp với “${debounced}”.`}
-            action={<button type="button" className="btn btn-primary" onClick={() => { setQuery(''); setPage(1) }}>Xóa từ khóa</button>}
+            action={<button type="button" className="btn btn-primary" onClick={() => { setQuery(''); resetPageParam() }}>Xóa từ khóa</button>}
           />
         ) : (
           <>
@@ -157,7 +180,7 @@ export function GameFilteringPage() {
             </div>
             <div className="game-grid-foot">
               <span>{formatCompact(filteredGames.length)} game</span>
-              <Pagination page={currentPage} totalPages={totalPages} onChange={(next) => { setPage(next); window.scrollTo({ top: 220, behavior: 'smooth' }) }} />
+              <Pagination page={currentPage} totalPages={totalPages} onChange={changePage} />
             </div>
           </>
         )}

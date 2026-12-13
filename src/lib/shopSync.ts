@@ -8,6 +8,8 @@ export type ShopSection =
   | 'categories'
   | 'settings'
   | 'games'
+  | 'customProducts'
+  | 'deletedProducts'
 
 export interface ShopSectionData<T = unknown> {
   updatedAt: string

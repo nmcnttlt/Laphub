@@ -11,6 +11,7 @@ import type {
   ChatConversation,
   ChatMessage,
   Game,
+  GameRequirements,
   NotificationItem,
   Order,
   OrderStatus,
@@ -25,7 +26,7 @@ import type {
   User,
   Variant,
 } from '../types'
-import { discountPercent, formatAddress, hashPassword, orderCode, randomToken } from '../lib/format'
+import { discountPercent, formatAddress, hashPassword, orderCode, randomToken, storageLabel } from '../lib/format'
 import { variantStock } from '../lib/search'
 import { mergeOrders, ordersUnchanged, pullSharedOrders, pushSharedOrders } from '../lib/orderSync'
 import { chatUnchanged, mergeChatState, pullSharedChat, pushSharedChat, type ChatState } from '../lib/chatSync'
@@ -82,6 +83,78 @@ const STRONG_PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const USERNAME_RE = /^(?![.])(?!.*\.\.)[a-zA-Z0-9_.]{3,20}(?<![.])$/
 const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'support', 'system', 'api'])
+
+const UNSPECIFIED_REQUIREMENT = /^(tbd|tba|n\/a|unknown|chưa công bố|đang cập nhật|không rõ)$/i
+const isBlankRequirement = (value?: string | null) => !String(value ?? '').trim() || UNSPECIFIED_REQUIREMENT.test(String(value).trim())
+const isBlankNumber = (value?: number | null) => value == null || !Number.isFinite(value)
+
+function mergeGameRequirements(current: GameRequirements, bundled: GameRequirements): GameRequirements {
+  return {
+    ...current,
+    cpu: isBlankRequirement(current.cpu) ? bundled.cpu : current.cpu,
+    gpu: isBlankRequirement(current.gpu) ? bundled.gpu : current.gpu,
+    ramGB: isBlankNumber(current.ramGB) ? bundled.ramGB : current.ramGB,
+    storageGB: isBlankNumber(current.storageGB) ? bundled.storageGB : current.storageGB,
+    os: isBlankRequirement(current.os) ? bundled.os : current.os,
+    directx: isBlankRequirement(current.directx) ? bundled.directx : current.directx,
+  }
+}
+
+function repairGames(list: Game[]): Game[] {
+  return list.map((game) => {
+    const bundled = GAMES.find((item) => item.id === game.id || item.slug === game.slug)
+    if (!bundled) return game
+    const minimum = mergeGameRequirements(game.minimum, bundled.minimum)
+    const recommended = game.recommended
+      ? bundled.recommended
+        ? mergeGameRequirements(game.recommended, bundled.recommended)
+        : game.recommended
+      : bundled.recommended
+    if (JSON.stringify(minimum) === JSON.stringify(game.minimum) && JSON.stringify(recommended) === JSON.stringify(game.recommended)) return game
+    return { ...game, minimum, recommended }
+  })
+}
+
+export interface CreateProductInput {
+  name: string
+  brandSlug: string
+  category: Product['category']
+  model?: string
+  price: number
+  originalPrice?: number | null
+  stock: number
+  cpu: string
+  gpu: string
+  ramGB: number
+  storageGB: number
+  screenInch?: number | null
+  resolution?: string
+  refreshHz?: number | null
+  images?: string[]
+  description?: string
+}
+
+function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function detectHardwareBrand(value: string): string {
+  if (/nvidia|geforce|rtx|gtx/i.test(value)) return 'NVIDIA'
+  if (/amd|radeon|rx\s?\d/i.test(value)) return 'AMD'
+  if (/intel|iris|uhd|arc/i.test(value)) return 'Intel'
+  if (/apple/i.test(value)) return 'Apple'
+  return ''
+}
+
+function shortGpuName(value: string): string {
+  return value.replace(/^(NVIDIA\s+GeForce|NVIDIA|AMD\s+Radeon|AMD|Intel|Apple)\s+/i, '').trim()
+}
 
 const normalizeEmail = (value: string) => value.trim().toLowerCase()
 const normalizePhone = (value: string) => {
@@ -209,6 +282,8 @@ interface AppContextValue {
   setVariantStatus: (productId: string, variantId: string, status: 'ACTIVE' | 'DISABLED' | 'ARCHIVED') => void
   adjustStock: (productId: string, delta: number, reason: string, variantId?: string | null) => void
   updateProductPrice: (productId: string, newPrice: number) => { ok: boolean; message: string }
+  createProduct: (input: CreateProductInput) => { ok: boolean; message: string; product?: Product }
+  deleteProduct: (productId: string) => { ok: boolean; message: string }
   notifications: NotificationItem[]
   unreadNotifications: number
   markNotificationRead: (id: string) => void
@@ -301,6 +376,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
   const [statuses, setStatuses] = useState<Record<string, ProductStatus>>(() => load<Record<string, ProductStatus>>('statuses', {}))
   const [variantStatuses, setVariantStatuses] = useState<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>(() => load<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>('variantStatuses', {}))
+  const [customProducts, setCustomProducts] = useState<Product[]>(() => load<Product[]>('customProducts', []))
+  const [deletedProductIds, setDeletedProductIds] = useState<string[]>(() => load<string[]>('deletedProducts', []))
   const [brands, setBrands] = useState<Brand[]>(() => {
     const stored = load<Brand[] | null>('brands', null)
     const source = stored && stored.length ? stored : BRANDS
@@ -338,7 +415,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
   const [games, setGames] = useState<Game[]>(() => {
     const stored = load<Game[] | null>('games', null)
-    return stored && stored.length ? stored : GAMES
+    return repairGames(stored && stored.length ? stored : GAMES)
   })
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     const stored = load<NotificationItem[] | null>('notifications', null)
@@ -415,6 +492,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => save('priceOverrides', priceOverrides), [priceOverrides])
   useEffect(() => save('statuses', statuses), [statuses])
   useEffect(() => save('variantStatuses', variantStatuses), [variantStatuses])
+  useEffect(() => save('customProducts', customProducts), [customProducts])
+  useEffect(() => save('deletedProducts', deletedProductIds), [deletedProductIds])
   useEffect(() => save('brands', brands), [brands])
   useEffect(() => save('categories', categorySettings), [categorySettings])
   useEffect(() => save('settings', settings), [settings])
@@ -543,11 +622,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       applySection<Record<string, { price: number; originalPrice: number | null; updatedAt?: string }>>('priceOverrides', setPriceOverrides)
       applySection<Record<string, ProductStatus>>('statuses', setStatuses)
       applySection<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>('variantStatuses', setVariantStatuses)
+      applySection<Product[]>('customProducts', setCustomProducts)
+      applySection<string[]>('deletedProducts', setDeletedProductIds)
       applySection<Record<string, number>>('stockDelta', setStockDelta)
       applySection<Brand[]>('brands', setBrands)
       applySection<CategorySetting[]>('categories', setCategorySettings)
       applySection<SystemSettings>('settings', setSettings)
-      applySection<Game[]>('games', setGames)
+      applySection<Game[]>('games', (incoming) => setGames(repairGames(incoming)))
       if (JSON.stringify(nextVersions) !== JSON.stringify(shopVersionsRef.current)) {
         shopVersionsRef.current = nextVersions
         setShopVersions(nextVersions)
@@ -580,6 +661,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           case 'variantStatuses':
             data = variantStatuses
             break
+          case 'customProducts':
+            data = customProducts
+            break
+          case 'deletedProducts':
+            data = deletedProductIds
+            break
           case 'stockDelta':
             data = stockDelta
             break
@@ -603,7 +690,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void pushShopState(state)
     }, 600)
     return () => window.clearTimeout(timer)
-  }, [shopVersions, reviews, priceOverrides, statuses, variantStatuses, stockDelta, brands, categorySettings, settings, games])
+  }, [shopVersions, reviews, priceOverrides, statuses, variantStatuses, stockDelta, customProducts, deletedProductIds, brands, categorySettings, settings, games])
 
   useEffect(() => {
     chatConversationsRef.current = chatConversations
@@ -677,6 +764,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         case 'variantStatuses':
           setVariantStatuses(parseStored<Record<string, 'ACTIVE' | 'DISABLED' | 'ARCHIVED'>>({}))
           break
+        case 'customProducts':
+          setCustomProducts(parseStored<Product[]>([]))
+          break
+        case 'deletedProducts':
+          setDeletedProductIds(parseStored<string[]>([]))
+          break
         case 'brands':
           setBrands(parseStored<Brand[]>(BRANDS))
           break
@@ -696,7 +789,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setStaffInvitations(parseStored<StaffInvitation[]>([]))
           break
         case 'games':
-          setGames(parseStored<Game[]>(GAMES))
+          setGames(repairGames(parseStored<Game[]>(GAMES)))
           break
         case 'chatConversations':
           setChatConversations(parseStored<ChatConversation[]>([]))
@@ -762,34 +855,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const allProducts = useMemo(
     () =>
-      PRODUCTS.map((p) => {
-        const stock = Math.max(0, p.stock + (stockDelta[p.id] || 0))
-        const variantStocks = distributeStock(stock, p.variants.length)
-        const override = priceOverrides[p.id]
-        const price = override?.price ?? p.price
-        const originalPrice = override ? override.originalPrice : p.originalPrice
-        return {
-          ...p,
-          price,
-          originalPrice,
-          discountPercent: discountPercent(price, originalPrice),
-          stock,
-          variants: p.variants.map((variant, index) => ({
-            ...variant,
-            price: override?.price ?? variant.price,
-            originalPrice: override ? override.originalPrice : variant.originalPrice,
-            status: variantStatuses[variant.id] ?? variant.status ?? 'ACTIVE',
-            stock: variantStocks[index] ?? 0,
-          })),
-        }
-      }),
-    [priceOverrides, stockDelta, variantStatuses],
+      [...customProducts, ...PRODUCTS]
+        .filter((p) => !deletedProductIds.includes(p.id))
+        .map((p) => {
+          const stock = Math.max(0, p.stock + (stockDelta[p.id] || 0))
+          const variantStocks = distributeStock(stock, p.variants.length)
+          const override = priceOverrides[p.id]
+          const price = override?.price ?? p.price
+          const originalPrice = override ? override.originalPrice : p.originalPrice
+          return {
+            ...p,
+            price,
+            originalPrice,
+            discountPercent: discountPercent(price, originalPrice),
+            stock,
+            variants: p.variants.map((variant, index) => ({
+              ...variant,
+              price: override?.price ?? variant.price,
+              originalPrice: override ? override.originalPrice : variant.originalPrice,
+              status: variantStatuses[variant.id] ?? variant.status ?? 'ACTIVE',
+              stock: variantStocks[index] ?? 0,
+            })),
+          }
+        }),
+    [customProducts, deletedProductIds, priceOverrides, stockDelta, variantStatuses],
   )
 
   const products = useMemo(
     () => allProducts.filter((p) => (statuses[p.id] || 'PUBLISHED') === 'PUBLISHED'),
     [allProducts, statuses],
   )
+
+  useEffect(() => {
+    setCart((prev) => {
+      const valid = prev.filter((item) => allProducts.some((product) => product.id === item.productId))
+      return valid.length === prev.length ? prev : valid
+    })
+  }, [allProducts])
 
   const allCategories = useMemo<CategoryView[]>(
     () =>
@@ -1980,7 +2082,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateProductPrice = useCallback(
     (productId: string, newPriceInput: number) => {
       if (user?.role !== 'ADMIN') return { ok: false, message: 'Chỉ ADMIN được điều chỉnh giá sản phẩm.' }
-      const base = PRODUCTS.find((product) => product.id === productId)
+      const base = allProducts.find((product) => product.id === productId)
       if (!base) return { ok: false, message: 'Không tìm thấy sản phẩm.' }
       const newPrice = Math.round(Number(newPriceInput))
       if (!Number.isFinite(newPrice) || newPrice <= 0) return { ok: false, message: 'Giá bán phải là số dương.' }
@@ -2011,7 +2113,180 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : 'Đã cập nhật giá niêm yết mới.',
       }
     },
-    [logAudit, markShopChange, priceOverrides, user],
+    [allProducts, logAudit, markShopChange, priceOverrides, user],
+  )
+
+  const createProduct = useCallback(
+    (input: CreateProductInput) => {
+      if (user?.role !== 'ADMIN') return { ok: false, message: 'Chỉ ADMIN được thêm sản phẩm.' }
+      const name = input.name.trim()
+      const cpuModel = input.cpu.trim()
+      const gpuModel = input.gpu.trim()
+      const price = Math.round(Number(input.price))
+      const stock = Math.round(Number(input.stock))
+      const ramGB = Math.round(Number(input.ramGB))
+      const storageGB = Math.round(Number(input.storageGB))
+      const brand = brands.find((item) => item.slug === input.brandSlug)
+      if (name.length < 3) return { ok: false, message: 'Tên sản phẩm cần ít nhất 3 ký tự.' }
+      if (!brand) return { ok: false, message: 'Vui lòng chọn thương hiệu.' }
+      if (!Number.isFinite(price) || price <= 0) return { ok: false, message: 'Giá bán phải là số dương.' }
+      if (!Number.isFinite(stock) || stock < 0) return { ok: false, message: 'Tồn kho không hợp lệ.' }
+      if (!Number.isFinite(ramGB) || ramGB <= 0) return { ok: false, message: 'Dung lượng RAM không hợp lệ.' }
+      if (!Number.isFinite(storageGB) || storageGB <= 0) return { ok: false, message: 'Dung lượng lưu trữ không hợp lệ.' }
+      if (!cpuModel) return { ok: false, message: 'Vui lòng nhập CPU.' }
+      if (!gpuModel) return { ok: false, message: 'Vui lòng nhập GPU.' }
+      const baseSlug = slugify(name)
+      if (!baseSlug) return { ok: false, message: 'Tên sản phẩm chưa tạo được slug hợp lệ.' }
+      let slug = baseSlug
+      let suffix = 2
+      while (allProducts.some((product) => product.slug === slug)) {
+        slug = `${baseSlug}-${suffix}`
+        suffix += 1
+      }
+      const listPrice = Math.round(Number(input.originalPrice))
+      const originalPrice = Number.isFinite(listPrice) && listPrice > price ? listPrice : null
+      const discount = discountPercent(price, originalPrice)
+      const storageText = storageLabel(storageGB)
+      const screenInch = input.screenInch != null && Number.isFinite(Number(input.screenInch)) ? Number(input.screenInch) : null
+      const refreshHz = input.refreshHz != null && Number.isFinite(Number(input.refreshHz)) ? Number(input.refreshHz) : null
+      const resolution = (input.resolution ?? '').trim() || '1920x1080'
+      const images = (input.images ?? []).map((item) => item.trim()).filter(Boolean)
+      const cpuFamily =
+        cpuModel.match(/Core\s*Ultra\s*\d+/i)?.[0] ??
+        cpuModel.match(/Core\s*i\d/i)?.[0] ??
+        cpuModel.match(/Ryzen\s*(?:AI\s*)?\d+/i)?.[0] ??
+        cpuModel.match(/Apple\s*M\d(?:\s*(?:Pro|Max))?/i)?.[0] ??
+        ''
+      const screenSummary = screenInch ? `${screenInch}"` : ''
+      const variantName = `${cpuModel} / ${ramGB}GB / ${storageText} / ${shortGpuName(gpuModel)}`
+      const product: Product = {
+        id: `pc-${Date.now()}`,
+        slug,
+        name,
+        brand: brand.name,
+        brandSlug: brand.slug,
+        model: (input.model ?? '').trim() || name,
+        category: input.category,
+        categories: [input.category],
+        price,
+        originalPrice,
+        discountPercent: discount,
+        images: images.length ? images : ['/images/product-placeholder.svg'],
+        stock,
+        rating: 0,
+        reviewCount: 0,
+        cpu: {
+          brand: detectHardwareBrand(cpuModel),
+          family: cpuFamily,
+          model: cpuModel,
+          cores: null,
+          threads: null,
+        },
+        gpu: {
+          brand: detectHardwareBrand(gpuModel),
+          model: gpuModel,
+          vram: Number(gpuModel.match(/(\d+)\s*GB/i)?.[1]) || null,
+        },
+        ramGB,
+        storageGB,
+        screenInch,
+        resolution,
+        refreshHz,
+        panel: '',
+        battery: '',
+        weight: '',
+        os: 'Windows 11',
+        material: '',
+        color: '',
+        ports: '',
+        wireless: '',
+        webcam: '',
+        keyboard: '',
+        audio: '',
+        security: '',
+        description: (input.description ?? '').trim() || `${name} là laptop ${brand.name} với ${cpuModel}, ${gpuModel}, ${ramGB}GB RAM và SSD ${storageText}.`,
+        highlights: [
+          `CPU ${cpuModel}`,
+          `GPU ${gpuModel}`,
+          `${ramGB}GB RAM`,
+          `${storageText} SSD`,
+          ...(screenSummary ? [`${screenSummary}${refreshHz ? ` ${refreshHz}Hz` : ''}`] : []),
+        ],
+        condition: '',
+        year: '',
+        preOrder: false,
+        expectedRestockDate: null,
+        specs: {
+          cpu: cpuModel,
+          gpu: gpuModel,
+          ram: `${ramGB}GB`,
+          storage: `${storageText} SSD`,
+          screen: screenSummary,
+          screenSize: screenSummary,
+          resolution,
+          refresh: refreshHz ? `${refreshHz} Hz` : '',
+          battery: '',
+          weight: '',
+          os: 'Windows 11',
+          ports: '',
+          wireless: '',
+          webcam: '',
+          keyboard: '',
+          audio: '',
+          security: '',
+          material: '',
+          dimensions: '',
+        },
+        variants: [
+          {
+            id: `${slug}-v1`,
+            name: variantName,
+            ramGB,
+            storageGB,
+            price,
+            originalPrice,
+            tag: 'Tiêu chuẩn',
+            status: 'ACTIVE',
+            stock,
+          },
+        ],
+        reviews: [],
+      }
+      setCustomProducts((prev) => [product, ...prev])
+      markShopChange('customProducts')
+      logAudit('PRODUCT_CREATED', 'Product', product.id, {
+        name: product.name,
+        slug: product.slug,
+        price: product.price,
+        stock: product.stock,
+        category: product.category,
+      })
+      return { ok: true, message: `Đã thêm sản phẩm ${product.name}.`, product }
+    },
+    [allProducts, brands, logAudit, markShopChange, user],
+  )
+
+  const deleteProduct = useCallback(
+    (productId: string) => {
+      if (user?.role !== 'ADMIN') return { ok: false, message: 'Chỉ ADMIN được xóa sản phẩm.' }
+      const product = allProducts.find((item) => item.id === productId)
+      if (!product) return { ok: false, message: 'Không tìm thấy sản phẩm.' }
+      const isCustom = customProducts.some((item) => item.id === productId)
+      if (isCustom) setCustomProducts((prev) => prev.filter((item) => item.id !== productId))
+      else setDeletedProductIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]))
+      setCart((prev) => prev.filter((item) => item.productId !== productId))
+      setCompareIds((prev) => prev.filter((id) => id !== productId))
+      markShopChange('customProducts')
+      markShopChange('deletedProducts')
+      logAudit('PRODUCT_DELETED', 'Product', productId, {
+        name: product.name,
+        slug: product.slug,
+        price: product.price,
+        wasCustom: isCustom,
+      })
+      return { ok: true, message: `Đã xóa sản phẩm ${product.name}.` }
+    },
+    [allProducts, customProducts, logAudit, markShopChange, user],
   )
 
   const createGame = useCallback(
@@ -2410,6 +2685,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setVariantStatus,
     adjustStock,
     updateProductPrice,
+    createProduct,
+    deleteProduct,
     notifications: visibleNotifications,
     unreadNotifications: notificationsUnread,
     markNotificationRead,

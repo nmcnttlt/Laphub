@@ -7,13 +7,18 @@ const GPU_TABLE: [RegExp, number][] = [
   [/RTX\s*3080\s*Ti/i, 325], [/RTX\s*3080/i, 295], [/RTX\s*3070\s*Ti/i, 275], [/RTX\s*3070/i, 255], [/RTX\s*3060/i, 210], [/RTX\s*3050\s*Ti/i, 185], [/RTX\s*3050/i, 175],
   [/RTX\s*2080/i, 245], [/RTX\s*2070/i, 225], [/RTX\s*2060/i, 195],
   [/GTX\s*1660\s*Ti/i, 170], [/GTX\s*1660/i, 162], [/GTX\s*1650/i, 143], [/GTX\s*1080\s*Ti/i, 225], [/GTX\s*1080/i, 210], [/GTX\s*1070/i, 185], [/GTX\s*1060/i, 152], [/GTX\s*1050\s*Ti/i, 112], [/GTX\s*1050/i, 100], [/GTX\s*980/i, 150], [/GTX\s*970/i, 140], [/GTX\s*960/i, 110],
+  [/GTX\s*780\s*Ti/i, 200], [/GTX\s*780/i, 190], [/GTX\s*770/i, 175], [/GTX\s*760/i, 160], [/GTX\s*750\s*Ti/i, 135], [/GTX\s*750/i, 125], [/GTX\s*745/i, 112], [/GTX\s*740/i, 108], [/GTX\s*730/i, 95],
+  [/GTX\s*680/i, 185], [/GTX\s*670/i, 170], [/GTX\s*660\s*Ti/i, 160], [/GTX\s*660/i, 155], [/GTX\s*650\s*Ti/i, 135], [/GTX\s*650/i, 125], [/GTX\s*640/i, 105], [/GTX\s*630/i, 95],
+  [/GTX\s*580/i, 160], [/GTX\s*570/i, 145], [/GTX\s*560\s*Ti/i, 135], [/GTX\s*560/i, 125], [/GTX\s*550\s*Ti/i, 110], [/GTX\s*480/i, 150], [/GTX\s*470/i, 140], [/GTX\s*460/i, 125],
   [/RTX\s*PRO\s*5000/i, 335], [/RTX\s*PRO\s*4000/i, 300], [/RTX\s*PRO\s*3000/i, 255], [/RTX\s*PRO\s*2000/i, 225], [/RTX\s*PRO\s*1000/i, 185],
   [/RTX\s*5000/i, 335], [/RTX\s*4000/i, 300], [/RTX\s*3000/i, 255], [/RTX\s*2000/i, 225],
   [/T1200/i, 145], [/T2000/i, 165], [/T550/i, 110], [/P620/i, 115],
   [/RX\s*9070/i, 345], [/RX\s*9060/i, 285], [/RX\s*7900/i, 330], [/RX\s*7800/i, 300], [/RX\s*7700/i, 270], [/RX\s*7600/i, 240], [/RX\s*6800/i, 280], [/RX\s*6700/i, 250], [/RX\s*6600/i, 220], [/RX\s*6500/i, 170], [/RX\s*580/i, 145], [/RX\s*570/i, 135], [/RX\s*560/i, 120], [/RX\s*550/i, 100],
+  [/Radeon\s*HD\s*7970/i, 155], [/Radeon\s*HD\s*7950/i, 150], [/Radeon\s*HD\s*7870/i, 145], [/Radeon\s*HD\s*7850/i, 135], [/Radeon\s*HD\s*7770/i, 115], [/Radeon\s*HD\s*6970/i, 150], [/Radeon\s*HD\s*6950/i, 140], [/Radeon\s*HD\s*6870/i, 135], [/Radeon\s*HD\s*6850/i, 125], [/Radeon\s*HD\s*5870/i, 130], [/Radeon\s*HD\s*5770/i, 110], [/Radeon\s*HD\s*4870/i, 110], [/Radeon\s*HD\s*3870/i, 95], [/Radeon\s*HD\s*3650/i, 85],
+  [/R9\s*295/i, 190], [/R9\s*290/i, 180], [/R9\s*280/i, 160], [/R9\s*270/i, 145],
   [/Arc\s*A770/i, 200], [/Arc\s*A750/i, 190], [/Arc\s*A580/i, 170], [/Arc\s*A380/i, 140], [/Arc\s*140V/i, 150], [/Arc\s*130V/i, 130],
   [/Apple\s*M5\s*Max/i, 330], [/Apple\s*M5\s*Pro/i, 270], [/Apple\s*M5/i, 225], [/Apple\s*M4\s*Max/i, 300], [/Apple\s*M4\s*Pro/i, 250], [/Apple\s*M4/i, 205], [/Apple\s*M3/i, 180], [/Apple\s*M2/i, 165], [/Apple\s*M1/i, 150], [/Apple\s*GPU/i, 170],
-  [/Adreno/i, 110], [/Radeon\s*Graphics/i, 105], [/Radeon/i, 110], [/Iris\s*Xe/i, 118], [/Intel\s*Graphics/i, 100], [/UHD/i, 82], [/Intel\s*Arc/i, 140],
+  [/Adreno/i, 110], [/Radeon\s*Graphics/i, 105], [/Radeon/i, 110], [/Iris\s*Xe/i, 118], [/Intel\s*HD\s*Graphics/i, 70], [/Intel\s*Graphics/i, 100], [/UHD/i, 82], [/Intel\s*Arc/i, 140],
 ]
 
 const CPU_BASE: [RegExp, number][] = [
@@ -41,6 +46,26 @@ export function gpuScore(raw: string): number | null {
       if (re.test(prefix + bare[1])) return score
     }
   }
+  const hasModel = /(nvidia|geforce|gtx|rtx|radeon|amd|rx\s?\d|intel|iris|uhd|arc|apple|adreno|mali)/i.test(s)
+  if (!hasModel) {
+    const memory =
+      s.match(/(\d+(?:[.,]\d+)?)\s*(gb|mb)\s*(?:vram|video\s*memory|dedicated|gddr\d?)/i) ??
+      s.match(/(?:vram|video\s*memory|dedicated\s*graphics|bộ nhớ)[^\d]{0,20}(\d+(?:[.,]\d+)?)\s*(gb|mb)(?!\s*\/\s*s|\s*ps)/i) ??
+      s.match(/card\s*màn\s*hình[^.]{0,40}?(\d+(?:[.,]\d+)?)\s*(gb|mb)(?!\s*\/\s*s|\s*ps)/i)
+    if (memory) {
+      const amount = Number(memory[1].replace(',', '.'))
+      const gb = memory[2].toLowerCase() === 'mb' ? amount / 1024 : amount
+      if (gb < 1) return 85
+      if (gb < 2) return 100
+      if (gb < 4) return 120
+      if (gb < 6) return 140
+      return 160
+    }
+    if (/shader\s*model|opengl/i.test(s)) return 80
+    if (/vulkan|directx\s*12/i.test(s)) return 110
+    if (/directx\s*11/i.test(s)) return 100
+    if (/directx/i.test(s)) return 90
+  }
   if (/nvidia|geforce/i.test(s)) return 120
   if (/amd|radeon/i.test(s)) return 110
   if (/intel/i.test(s)) return 100
@@ -55,7 +80,18 @@ export function cpuScore(raw: string): number | null {
   for (const [re, score] of CPU_BASE) {
     if (re.test(s)) { base = score; break }
   }
-  if (!base) return null
+  if (!base) {
+    const clock = s.match(/(\d+(?:[.,]\d+)?)\s*\+?\s*(ghz|mhz)/i)
+    if (!clock) return null
+    const value = Number(clock[1].replace(',', '.'))
+    const mhz = clock[2].toLowerCase() === 'mhz' ? value : value * 1000
+    if (mhz <= 1500) return 45
+    if (mhz <= 2000) return 60
+    if (mhz <= 2500) return 75
+    if (mhz <= 3000) return 95
+    if (mhz <= 3500) return 115
+    return 135
+  }
   let bonus = 0
   const gen = s.match(/(?:i[3579]|Ryzen\s*[3579]|Core\s*(?:Ultra\s*)?[3579])[\s-]*(\d{3,5})/i)
   if (gen) {
@@ -104,6 +140,13 @@ export interface CompatInput {
   storageGB: number
 }
 
+const UNSPECIFIED = /^(tbd|tba|n\/a|na|unknown|chưa công bố|chưa rõ|đang cập nhật|không rõ)$/i
+
+function isUnspecified(raw?: string | null): boolean {
+  const value = (raw ?? '').trim()
+  return !value || UNSPECIFIED.test(value)
+}
+
 export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?: string): CompatResult {
   const min = game.minimum
   const rec = game.recommended
@@ -111,10 +154,12 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
   const missing: string[] = []
   let definitelyBelow = false
 
-  const gpuMin = bestThreshold(min.gpu, gpuScore)
-  const gpuRec = rec ? bestThreshold(rec.gpu, gpuScore) : null
-  const cpuMin = bestThreshold(min.cpu, cpuScore)
-  const cpuRec = rec ? bestThreshold(rec.cpu, cpuScore) : null
+  const gpuRequired = !isUnspecified(min.gpu)
+  const cpuRequired = !isUnspecified(min.cpu)
+  const gpuMin = gpuRequired ? bestThreshold(min.gpu, gpuScore) : null
+  const gpuRec = rec && !isUnspecified(rec.gpu) ? bestThreshold(rec.gpu, gpuScore) : null
+  const cpuMin = cpuRequired ? bestThreshold(min.cpu, cpuScore) : null
+  const cpuRec = rec && !isUnspecified(rec.cpu) ? bestThreshold(rec.cpu, cpuScore) : null
   const gpuActual = gpuScore(hw.gpu)
   const cpuActual = cpuScore(hw.cpu)
 
@@ -128,20 +173,18 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
     if (pass === false) definitelyBelow = true
   }
 
-  if (gpuMin == null) {
-    missing.push('GPU')
-    addCheck('Card đồ họa (GPU)', requirementSummary(min.gpu), hw.gpu, null)
-  } else if (gpuActual == null) {
+  if (!gpuRequired) {
+    addCheck('Card đồ họa (GPU)', 'Không công bố', hw.gpu, null)
+  } else if (gpuMin == null || gpuActual == null) {
     missing.push('GPU')
     addCheck('Card đồ họa (GPU)', requirementSummary(min.gpu), hw.gpu, null)
   } else {
     addCheck('Card đồ họa (GPU)', requirementSummary(min.gpu), hw.gpu, gpuActual >= gpuMin)
   }
 
-  if (cpuMin == null) {
-    missing.push('CPU')
-    addCheck('Bộ xử lý (CPU)', requirementSummary(min.cpu), hw.cpu, null)
-  } else if (cpuActual == null) {
+  if (!cpuRequired) {
+    addCheck('Bộ xử lý (CPU)', 'Không công bố', hw.cpu, null)
+  } else if (cpuMin == null || cpuActual == null) {
     missing.push('CPU')
     addCheck('Bộ xử lý (CPU)', requirementSummary(min.cpu), hw.cpu, null)
   } else {
@@ -175,31 +218,22 @@ export function evaluateCompatibility(hw: CompatInput, game: Game, variantName?:
     }
   }
 
-  if (missing.includes('GPU') && (cpuActual == null && min.ramGB == null)) {
+  if (!gpuRequired && !cpuRequired && min.ramGB == null && min.storageGB == null) {
     return {
       status: 'INSUFFICIENT_DATA',
       level: 0,
       checks,
       missing,
-      reason: 'Thiếu dữ liệu GPU và chưa đủ thành phần cốt lõi để đánh giá đáng tin cậy.',
+      reason: 'Game chưa công bố thông số cấu hình tối thiểu nên chưa thể đánh giá.',
     }
   }
-  if (missing.includes('GPU')) {
+  if (missing.includes('GPU') && missing.includes('CPU')) {
     return {
       status: 'INSUFFICIENT_DATA',
       level: 0,
       checks,
       missing,
-      reason: 'Game chưa công bố model GPU tối thiểu nên chưa thể kết luận tương thích.',
-    }
-  }
-  if (cpuActual == null && min.ramGB == null) {
-    return {
-      status: 'INSUFFICIENT_DATA',
-      level: 0,
-      checks,
-      missing,
-      reason: 'Thiếu dữ liệu CPU và RAM tối thiểu để đánh giá đáng tin cậy.',
+      reason: 'Chưa đọc được cả yêu cầu GPU và CPU tối thiểu của game nên chưa thể kết luận.',
     }
   }
 
