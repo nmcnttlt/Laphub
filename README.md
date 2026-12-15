@@ -43,7 +43,7 @@ npm run preview
 - Giá niêm yết, giá khuyến mãi, % giảm và tự động đưa sản phẩm vào danh mục Khuyến mãi khi Admin điều chỉnh giá.
 - So sánh tối đa 4 laptop.
 - Game Finder: chọn 1–5 game, xem laptop tương thích theo từng cấu hình.
-- Giỏ hàng, COD, QR thanh toán mô phỏng; QR mở trang xác nhận trên thiết bị khác.
+- Giỏ hàng, COD và thanh toán QR chuyển khoản MB Bank (VietQR); tự động xác nhận qua webhook SePay.
 - Bắt buộc đăng nhập khi mua ngay hoặc thanh toán; khách vẫn có thể thêm sản phẩm vào giỏ.
 - Tài khoản:
   - Đăng ký bằng username, email, số điện thoại, mật khẩu và xác minh OTP.
@@ -182,8 +182,9 @@ node scripts/build-data.mjs
 
 - Đây là demo frontend; API chạy bằng Vite plugin, không phải backend production.
 - Mật khẩu dùng hash demo, không dùng cho production.
-- Thanh toán QR là mô phỏng, không phát sinh giao dịch thật.
-- Khi thử QR bằng điện thoại, chạy server với `--host 0.0.0.0` và dùng IP LAN.
+- Thanh toán QR dùng MB Bank VietQR; webhook SePay tại `POST /api/webhook/sepay` xác nhận thanh toán khi nhận đúng header `Authorization: Apikey <SEPAY_API_KEY>` và đúng số tiền.
+- Cấu hình `SEPAY_API_KEY` trong `.env`; nếu để trống, webhook trả về `401 Unauthorized`.
+- Vite dev/preview lắng nghe mọi interface (`host: true`); có thể dùng IP LAN hoặc ngrok để ngân hàng/SePay gọi webhook.
 - Tồn kho được giữ khi tạo đơn và hoàn lại khi hủy, thanh toán thất bại hoặc QR hết hạn.
 - STAFF chỉ thấy đơn/chat được phân công, không tự nâng quyền.
 - Phiên đăng nhập tối đa 7 ngày; mật khẩu tối thiểu 8 ký tự gồm chữ thường, chữ hoa, số và ký tự đặc biệt.

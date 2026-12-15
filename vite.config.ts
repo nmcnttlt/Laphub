@@ -513,6 +513,59 @@ function sharedApiPlugin(env: Record<string, string>): Plugin {
       return
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/webhook/sepay') {
+      try {
+        const authHeader = String(req.headers.authorization || '')
+        const expected = `Apikey ${env.SEPAY_API_KEY || ''}`
+
+        if (!env.SEPAY_API_KEY || authHeader !== expected) {
+          sendJson(res, 401, { success: false, message: 'Unauthorized' })
+          return
+        }
+
+        const body = JSON.parse(await readBody(req))
+        const code = String(body.code || '')
+        const content = String(body.content || '')
+        const amount = Number(body.transferAmount || 0)
+        const transferType = body.transferType
+
+        if (transferType !== 'in') {
+          sendJson(res, 200, { success: true })
+          return
+        }
+
+        const orders = readOrders()
+        const order = orders.find((o) =>
+          String(o.code || '') === code || content.includes(String(o.code || ''))
+        )
+
+        if (
+          order &&
+          order.paymentStatus === 'PENDING' &&
+          amount >= Number(order.total || 0)
+        ) {
+          const now = new Date().toISOString()
+          order.paymentStatus = 'PAID'
+          order.status = 'CONFIRMED'
+          order.updatedAt = now
+          order.paymentSimulated = false
+          const statusHistory = Array.isArray(order.statusHistory) ? (order.statusHistory as Record<string, unknown>[]) : []
+          statusHistory.push({
+            status: 'CONFIRMED',
+            at: now,
+            note: 'Thanh toán xác nhận qua SePay',
+          })
+          order.statusHistory = statusHistory
+          writeOrders(orders)
+        }
+
+        sendJson(res, 200, { success: true })
+      } catch {
+        sendJson(res, 400, { success: false })
+      }
+      return
+    }
+
     if (!url.pathname.startsWith('/api/orders')) {
       next()
       return
@@ -580,6 +633,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [react(), sharedApiPlugin(env)],
+    server: {
+      host: true,
+      port: 5173,
+    },
+    preview: {
+      host: true,
+      port: 4173,
+    },
     build: {
       chunkSizeWarningLimit: 800,
       rollupOptions: {

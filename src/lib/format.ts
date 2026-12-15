@@ -113,8 +113,7 @@ export const COMPAT_LABEL: Record<string, string> = {
 export function orderCode(): string {
   const d = new Date()
   const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
-  return `LH${ymd}-${String(Math.floor(Math.random() * 9000) + 1000)}`
-}
+  return `LH${ymd}${String(Math.floor(Math.random() * 9000) + 1000)}`}
 
 export function randomToken(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36)

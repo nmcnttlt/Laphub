@@ -1,6 +1,5 @@
-import { BadgeCheck, Check, CheckCircle2, Copy, Info, Package, QrCode, ShieldCheck, ShoppingBag, Timer } from 'lucide-react'
+import { BadgeCheck, Check, Copy, Info, Package, QrCode, ShieldCheck, ShoppingBag, Timer } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import QRCode from 'qrcode'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChatWidget } from '../components/ChatWidget'
 import { CompactFooter } from '../components/Footer'
@@ -10,6 +9,7 @@ import { SafeProductImage } from '../components/SafeProductImage'
 import { ToastHost } from '../components/ToastHost'
 import { formatDateTime, formatPrice, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, storageLabel } from '../lib/format'
 import { usePageTitle } from '../lib/hooks'
+import { fetchSharedOrderByCode } from '../lib/orderSync'
 import { useApp } from '../store/AppContext'
 import type { Order } from '../types'
 
@@ -25,13 +25,11 @@ export function OrderSuccessPage() {
   const token = params.get('token')
   usePageTitle('Đặt hàng thành công')
   const [remaining, setRemaining] = useState(() => (order ? remainingSeconds(order) : 0))
-  const [qrData, setQrData] = useState('')
   const expiryScheduled = useRef(false)
   const demoPaymentMode = order?.paymentMethod === 'QR' && order.paymentStatus === 'PENDING' && order.status === 'PENDING_PAYMENT'
-  const paymentUrl = order?.paymentToken
-    ? `${window.location.origin}/payment-confirm/${order.code}?token=${encodeURIComponent(order.paymentToken)}`
+  const qrImageUrl = order && demoPaymentMode
+    ? `https://img.vietqr.io/image/MB-0799503999-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(order.code)}&accountName=${encodeURIComponent('LE MINH KHOI')}`
     : ''
-  const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
   useEffect(() => {
     expiryScheduled.current = false
@@ -52,22 +50,26 @@ export function OrderSuccessPage() {
   }, [order, demoPaymentMode, remaining, expireOrder])
 
   useEffect(() => {
-    if (!paymentUrl) {
-      setQrData('')
-      return
+    if (!order || !demoPaymentMode) return
+
+    let cancelled = false
+
+    const check = async () => {
+      const shared = await fetchSharedOrderByCode(order.code)
+      if (cancelled || !shared) return
+      if (shared.paymentStatus === 'PAID' || shared.status === 'CONFIRMED') {
+        window.location.reload()
+      }
     }
-    let active = true
-    QRCode.toDataURL(paymentUrl, { width: 300, margin: 1, color: { dark: '#101426', light: '#ffffff' } })
-      .then((url) => {
-        if (active) setQrData(url)
-      })
-      .catch(() => {
-        if (active) setQrData('')
-      })
+
+    const interval = window.setInterval(check, 4000)
+    check()
+
     return () => {
-      active = false
+      cancelled = true
+      window.clearInterval(interval)
     }
-  }, [paymentUrl])
+  }, [order, demoPaymentMode])
 
   if (!order) {
     return (
@@ -127,12 +129,12 @@ export function OrderSuccessPage() {
           {cancelled ? (
             <div className="success-card expired-card">
               <span className="success-icon warning"><Timer size={34} /></span>
-              <h1>{expired ? 'Đã hết thời gian giữ hàng' : paymentFailed ? 'Thanh toán mô phỏng thất bại' : 'Đơn hàng đã bị hủy'}</h1>
+              <h1>{expired ? 'Đã hết thời gian giữ hàng' : paymentFailed ? 'Thanh toán thất bại' : 'Đơn hàng đã bị hủy'}</h1>
               <p>
                 {expired
                   ? <>Đơn hàng <strong>{order.code}</strong> đã bị hủy sau 5 phút chưa thanh toán. Tồn kho đã được hoàn lại.</>
                   : paymentFailed
-                    ? <>Đơn hàng <strong>{order.code}</strong> đã bị hủy vì giao dịch mô phỏng thất bại. Tồn kho đã được hoàn lại.</>
+                    ? <>Đơn hàng <strong>{order.code}</strong> đã bị hủy vì thanh toán thất bại. Tồn kho đã được hoàn lại.</>
                     : <>Đơn hàng <strong>{order.code}</strong> đã bị hủy{order.cancelReason ? ` với lý do: ${order.cancelReason}` : '.'}</>}
               </p>
               <div className="success-actions">
@@ -144,30 +146,28 @@ export function OrderSuccessPage() {
             <div className="qr-card payment-qr-card">
               <div className="qr-head">
                 <div>
-                  <span className="eyebrow"><QrCode size={13} /> Thanh toán mô phỏng · Quét QR</span>
-                  <h1>Quét mã QR để xác nhận thanh toán</h1>
-                  <p>Đơn hàng <strong>{order.code}</strong> đang tạm giữ tồn kho trong 5 phút.</p>
+                  <span className="eyebrow"><QrCode size={13} /> Thanh toán chuyển khoản · Quét QR</span>
+                  <h1>Quét mã QR để chuyển khoản</h1>
+                  <p>Đơn hàng <strong>{order.code}</strong> đang chờ thanh toán.</p>
                 </div>
                 <span className="countdown"><Timer size={16} /> {String(Math.floor(remaining / 60)).padStart(2, '0')}:{String(remaining % 60).padStart(2, '0')}</span>
               </div>
               <div className="payment-qr-body">
                 <div className="payment-qr-media">
-                  {qrData ? <img src={qrData} alt={`Mã QR xác nhận thanh toán đơn ${order.code}`} /> : <div className="payment-qr-loading">Đang tạo mã QR…</div>}
+                  {qrImageUrl ? <img src={qrImageUrl} alt={`Mã QR chuyển khoản MB Bank đơn ${order.code}`} style={{ width: 300, borderRadius: 8 }} /> : <div className="payment-qr-loading">Đang tạo mã QR…</div>}
                 </div>
                 <div className="payment-qr-info">
                   <div className="demo-payment-info">
                     <div><span>Số tiền thanh toán</span><strong>{formatPrice(order.total)}</strong></div>
                     <div><span>Nội dung</span><strong>{order.code}</strong></div>
-                    <div><span>Phương thức</span><strong>QR mô phỏng · 5 phút</strong></div>
+                    <div><span>Ngân hàng</span><strong>MB Bank · 0799503999</strong></div>
+                    <div><span>Chủ tài khoản</span><strong>LE MINH KHOI</strong></div>
                   </div>
                   <div className="demo-warning">
                     <Info size={17} />
-                    <span>Mở camera trên điện thoại/thiết bị khác và quét mã QR này. Trang xác nhận sẽ mở ra trên thiết bị đó; bấm <strong>Xác nhận thanh toán</strong> để hoàn tất. Không xác nhận trên thiết bị đang mở đơn hàng.</span>
+                    <span>Mở app ngân hàng (MB Bank, Vietcombank, MoMo, ...) và quét mã QR. Số tiền và nội dung sẽ được điền sẵn. Hệ thống sẽ tự động xác nhận khi nhận được tiền.</span>
                   </div>
-                  {localHost && (
-                    <p className="payment-qr-note">Bạn đang mở bằng <code>localhost</code>. Để quét bằng thiết bị khác, hãy truy cập website qua địa chỉ IP LAN của máy chạy server.</p>
-                  )}
-                  <p className="payment-qr-wait"><Timer size={15} /> Đang chờ xác nhận từ thiết bị quét mã…</p>
+                  <p className="payment-qr-wait"><Timer size={15} /> Đang chờ xác nhận thanh toán từ SePay…</p>
                   <Link to={orderHref} className="btn btn-ghost">Để sau</Link>
                 </div>
               </div>
@@ -175,13 +175,13 @@ export function OrderSuccessPage() {
           ) : (
             <div className="success-card">
               <span className="success-icon"><BadgeCheck size={36} /></span>
-              <span className="eyebrow"><SparklesIcon /> Đặt hàng thành công</span>
+              <span className="eyebrow">Đặt hàng thành công</span>
               <h1>Cảm ơn bạn đã tin chọn LapHub!</h1>
               <p>Đơn hàng <strong>{order.code}</strong> đã được ghi nhận. LapHub sẽ liên hệ xác nhận và chuẩn bị hàng trong thời gian sớm nhất.</p>
               <div className="success-meta">
                 <div><span>Mã đơn hàng</span><strong>{order.code} <button type="button" className="copy-btn" onClick={copyCode} aria-label="Sao chép mã đơn"><Copy size={13} /></button></strong></div>
                 <div><span>Ngày đặt</span><strong>{formatDateTime(order.createdAt)}</strong></div>
-                <div><span>Thanh toán</span><strong>{order.paymentMethod === 'COD' ? 'COD khi nhận hàng' : 'QR mô phỏng (demo)'} · {PAYMENT_STATUS_LABEL[order.paymentStatus]}</strong></div>
+                <div><span>Thanh toán</span><strong>{order.paymentMethod === 'COD' ? 'COD khi nhận hàng' : 'Chuyển khoản QR'} · {PAYMENT_STATUS_LABEL[order.paymentStatus]}</strong></div>
                 <div><span>Trạng thái</span><strong>{ORDER_STATUS_LABEL[order.status]}</strong></div>
                 <div><span>Tổng thanh toán</span><strong className="grand">{formatPrice(order.total)}</strong></div>
               </div>
@@ -197,15 +197,15 @@ export function OrderSuccessPage() {
                     <SafeProductImage src={item.productImage} alt="" />
                     <div>
                       <Link to={`/products/${item.slug}?variant=${item.variantId}`}>{item.productName}</Link>
-                      <span>{item.ramGB}GB RAM · {storageLabel(item.storageGB)} SSD · SL: {item.quantity} · SKU: {item.sku ?? '—'}</span>
+                      <small>{item.variantName} · {storageLabel(item.storageGB)}</small>
                     </div>
                     <strong>{formatPrice(item.subtotal)}</strong>
                   </div>
                 ))}
               </div>
               <div className="success-actions">
-                <Link to={orderHref} className="btn btn-primary"><Package size={16} /> Theo dõi đơn hàng</Link>
-                <Link to="/products" className="btn btn-ghost"><ShoppingBag size={16} /> Tiếp tục mua sắm</Link>
+                <Link to={orderHref} className="btn btn-primary"><ShoppingBag size={16} /> Xem chi tiết đơn hàng</Link>
+                <Link to="/products" className="btn btn-ghost">Tiếp tục mua sắm</Link>
               </div>
             </div>
           )}
@@ -216,8 +216,4 @@ export function OrderSuccessPage() {
       <ToastHost />
     </div>
   )
-}
-
-function SparklesIcon() {
-  return <CheckCircle2 size={13} />
 }
